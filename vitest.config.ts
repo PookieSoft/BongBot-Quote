@@ -14,11 +14,8 @@ export default defineConfig({
         clearMocks: false,
         include: ['tests/**/*.test.ts'],
         // shared CI reads test-results/junit.xml (Codecov test results)
-        reporters: ['default', 'junit', 'json'],
-        outputFile: {
-            junit: './test-results/junit.xml',
-            json: './report.json',
-        },
+        reporters: ['default', 'junit'],
+        outputFile: { junit: './test-results/junit.xml' },
         coverage: {
             enabled: true,
             provider: 'v8',
