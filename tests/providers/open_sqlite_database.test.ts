@@ -47,11 +47,16 @@ describe('openSqliteDatabase', () => {
         expect(db).toBe(fakeDb);
     });
 
-    it('detects the runtime when none is supplied', async () => {
+    it('detects the host runtime when none is supplied', async () => {
+        mockBunDatabase.mockImplementation(function () {
+            return { close: vi.fn() };
+        });
+
         const db = await openSqliteDatabase(path.join(tempDir, 'quotes.db'));
         db.close();
 
-        expect(mockBunDatabase).not.toHaveBeenCalled();
+        // the suite may run under Node or under Bun (e.g. bun's node fallback in CI)
+        expect(mockBunDatabase).toHaveBeenCalledTimes(process.versions.bun ? 1 : 0);
     });
 
     it('detects Bun from the process versions', async () => {
