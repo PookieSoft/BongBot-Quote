@@ -35,6 +35,61 @@
     "pkg": "libc6"
   },
   {
+    "id": "CVE-2026-100290",
+    "severity": "LOW",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-115819",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-121757",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-121758",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-124024",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-126765",
+    "severity": "LOW",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-136270",
+    "severity": "HIGH",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-145112",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-146837",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-146838",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
+    "id": "CVE-2026-148716",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
     "id": "CVE-2026-18374",
     "severity": "MEDIUM",
     "pkg": "libc6"
@@ -90,6 +145,11 @@
     "pkg": "libc6"
   },
   {
+    "id": "CVE-2026-84243",
+    "severity": "MEDIUM",
+    "pkg": "libc6"
+  },
+  {
     "id": "CVE-2026-8674",
     "severity": "MEDIUM",
     "pkg": "libc6"
@@ -113,5 +173,10 @@
     "id": "CVE-2026-97399",
     "severity": "LOW",
     "pkg": "libc6"
+  },
+  {
+    "id": "DSA-6572-1",
+    "severity": "UNKNOWN",
+    "pkg": "ca-certificates"
   }
 ]
