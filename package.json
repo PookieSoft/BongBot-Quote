@@ -30,10 +30,8 @@
     "devDependencies": {
         "@pookiesoft/bongbot-core": "^1.6.1",
         "@vitest/coverage-v8": "^5.1.2",
-        "better-sqlite3": "^13.0.1",
         "discord.js": "^14.26.3",
         "esbuild": "^0.28.0",
-        "msw": "^2.13.6",
         "prettier": "^3.8.3",
         "typescript": "^6.0.3",
         "vitest": "^5.1.2"

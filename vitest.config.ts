@@ -13,7 +13,6 @@ export default defineConfig({
         // keep Jest's behaviour: call history persists until a test clears it explicitly
         clearMocks: false,
         include: ['tests/**/*.test.ts'],
-        setupFiles: ['./tests/setup.ts'],
         // shared CI reads test-results/junit.xml (Codecov test results)
         reporters: ['default', 'junit', 'json'],
         outputFile: {
