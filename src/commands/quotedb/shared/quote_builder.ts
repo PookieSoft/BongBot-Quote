@@ -6,7 +6,6 @@ export default class QuoteBuilder {
     private embed: EmbedBuilder;
     constructor() {
         this.embed = new EmbedBuilder();
-        return this;
     }
 
     setTitle(title: string): QuoteBuilder {

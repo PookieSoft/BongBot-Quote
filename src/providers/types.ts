@@ -49,7 +49,7 @@ export interface SqliteDatabase {
     close(): void;
 }
 
-export interface SqliteStatement {
+interface SqliteStatement {
     run(...params: SqliteValue[]): unknown;
     get(...params: SqliteValue[]): unknown;
     all(...params: SqliteValue[]): unknown[];
