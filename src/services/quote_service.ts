@@ -58,6 +58,9 @@ function buildQuery(request: QuoteRequest): QuoteQuery {
     return { limit, serverId: request.serverId };
 }
 
+/** the operations commands depend on; QuoteService implements them */
+export type QuoteOperations = Pick<QuoteService, 'create' | 'recent' | 'random'>;
+
 export interface QuoteRequest {
     /** the server the request came from; null outside a server */
     serverId: string | null;

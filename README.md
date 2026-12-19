@@ -111,12 +111,20 @@ sudo systemctl start bongbot-quote
 
 ## Composite Bot Usage
 
-The package exports a composition entry point in place of a pre-built command. Call it once at startup:
+Register the `quotedb` export like any other BongBot microbot command. It opens the database at `QUOTE_DATABASE_PATH` (default `./data/quotes.db`) on first use:
+
+```ts
+import { quotedb } from '@pookiesoft/bongbot-quote';
+
+commands.push(quotedb);
+```
+
+To set the database path in code, or to close storage on shutdown, use `createQuoteModule` instead:
 
 ```ts
 import { createQuoteModule } from '@pookiesoft/bongbot-quote';
 
-const quotes = await createQuoteModule({ databasePath: './data/quotes.db' }); // optional, see QUOTE_DATABASE_PATH
+const quotes = await createQuoteModule({ databasePath: './data/quotes.db' });
 commands.push(quotes.command);
 // on shutdown
 await quotes.close();

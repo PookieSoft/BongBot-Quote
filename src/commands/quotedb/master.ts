@@ -9,13 +9,13 @@ import { buildError, buildUnknownError } from '@pookiesoft/bongbot-core';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 import QuoteBuilder from './shared/quote_builder.js';
 import { GET_LIMIT } from '../../services/quote_service.js';
-import type { QuoteService } from '../../services/quote_service.js';
+import type { QuoteOperations } from '../../services/quote_service.js';
 import type { Quote } from '../../providers/quote_provider.js';
 
 const EMPTY_REPLY_MESSAGE = "The message you replied to is empty or I can't access it.";
 
 /** build the /quote command around an injected QuoteService (constructed once at startup) */
-export function createQuoteCommand(service: QuoteService) {
+export function createQuoteCommand(service: QuoteOperations) {
     return {
         data: buildCommandData(),
 
@@ -113,7 +113,7 @@ function addRetrievalOptions(subcommand: SlashCommandSubcommandBuilder) {
 }
 
 async function handleSubcommand(
-    service: QuoteService,
+    service: QuoteOperations,
     interaction: ChatInputCommandInteraction,
     client: ExtendedClient
 ) {
@@ -142,7 +142,7 @@ async function handleSubcommand(
 }
 
 async function handleRetrieval(
-    service: QuoteService,
+    service: QuoteOperations,
     subcommand: 'recent' | 'random',
     interaction: ChatInputCommandInteraction,
     client: ExtendedClient
