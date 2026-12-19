@@ -1,7 +1,7 @@
 import { basicStart, buildUnknownError } from '@pookiesoft/bongbot-core';
 import buildCommands from './commands/build_commands.js';
 import { createQuoteModule } from './quote_module.js';
-import { Message, MessageReplyOptions } from 'discord.js';
+import type { Message, MessageReplyOptions } from 'discord.js';
 
 const quotes = await createQuoteModule();
 const bot = await basicStart('PookieSoft', 'BongBot-Quote', buildCommands(quotes.command));

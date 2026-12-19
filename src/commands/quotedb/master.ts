@@ -1,14 +1,9 @@
-import {
-    SlashCommandBuilder,
-    SlashCommandSubcommandBuilder,
-    ChatInputCommandInteraction,
-    InteractionContextType,
-    Message,
-} from 'discord.js';
+import { SlashCommandBuilder, InteractionContextType } from 'discord.js';
 import { buildError, buildUnknownError } from '@pookiesoft/bongbot-core';
-import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 import QuoteBuilder from './shared/quote_builder.js';
 import { GET_LIMIT } from '../../services/quote_service.js';
+import type { SlashCommandSubcommandBuilder, ChatInputCommandInteraction, Message } from 'discord.js';
+import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 import type { QuoteOperations } from '../../services/quote_service.js';
 import type { Quote } from '../../providers/quote_provider.js';
 
@@ -141,6 +136,10 @@ async function handleSubcommand(
     }
 }
 
+function renderCreated(quote: Quote, client: ExtendedClient) {
+    return new QuoteBuilder().setTitle('New Quote Created').addQuotes([quote]).build(client);
+}
+
 async function handleRetrieval(
     service: QuoteOperations,
     subcommand: 'recent' | 'random',
@@ -155,8 +154,4 @@ async function handleRetrieval(
     if (quotes.length === 0) return await buildError(interaction, new Error('No quotes found.'));
     const title = `${subcommand === 'random' ? 'Random' : 'Recent'} Quote${quotes.length > 1 ? 's' : ''}`;
     return new QuoteBuilder().setTitle(title).addQuotes(quotes).build(client);
-}
-
-function renderCreated(quote: Quote, client: ExtendedClient) {
-    return new QuoteBuilder().setTitle('New Quote Created').addQuotes([quote]).build(client);
 }
