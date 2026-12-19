@@ -1,8 +1,17 @@
 import { basicStart, buildUnknownError } from '@pookiesoft/bongbot-core';
 import buildCommands from './commands/build_commands.js';
+import { createQuoteModule } from './quote_module.js';
 import { Message, MessageReplyOptions } from 'discord.js';
 
-const bot = await basicStart('PookieSoft', 'BongBot-Quote', buildCommands);
+const quotes = await createQuoteModule();
+const bot = await basicStart('PookieSoft', 'BongBot-Quote', buildCommands(quotes.command));
+/** release quote storage before exiting */
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, async () => {
+        await quotes.close();
+        process.exit(0);
+    });
+}
 /** respond to messages pinging the bot. */
 bot.on('messageCreate', async (message: Message) => {
     if (message!.author!.bot || !message!.mentions?.users!.has(bot.user!.id)) return;

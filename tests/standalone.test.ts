@@ -20,10 +20,24 @@ jest.unstable_mockModule('@pookiesoft/bongbot-core', () => ({
     buildUnknownError: mockBuildUnknownError,
 }));
 
-const mockBuildCommands = jest.fn();
+const mockCommandBuilderFn = jest.fn();
+const mockBuildCommands = jest.fn(() => mockCommandBuilderFn);
 jest.unstable_mockModule('../src/commands/build_commands.js', () => ({
     default: mockBuildCommands,
 }));
+
+const fakeQuoteCommand = { data: { name: 'quote' } };
+const mockQuoteModuleClose = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
+const mockCreateQuoteModule = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
+    command: fakeQuoteCommand,
+    close: mockQuoteModuleClose,
+});
+jest.unstable_mockModule('../src/quote_module.js', () => ({
+    createQuoteModule: mockCreateQuoteModule,
+}));
+
+const mockProcessOnce = jest.spyOn(process, 'once');
+const mockProcessExit = jest.spyOn(process, 'exit').mockImplementation((() => undefined) as any);
 
 const createMessage = (overrides: Partial<any> = {}) => {
     const mentions = {
@@ -60,9 +74,29 @@ describe('standalone (quote bot entry point)', () => {
         });
     });
 
-    it('calls basicStart with the right owner, repo and command builder', () => {
+    it('creates the quote module before starting the bot', () => {
+        expect(mockCreateQuoteModule).toHaveBeenCalledTimes(1);
+        expect(mockCreateQuoteModule.mock.invocationCallOrder[0]).toBeLessThan(
+            mockBasicStart.mock.invocationCallOrder[0]
+        );
+    });
+
+    it('calls basicStart with the right owner, repo and a command builder for the quote command', () => {
+        expect(mockBuildCommands).toHaveBeenCalledWith(fakeQuoteCommand);
         expect(mockBasicStart).toHaveBeenCalledTimes(1);
-        expect(mockBasicStart).toHaveBeenCalledWith('PookieSoft', 'BongBot-Quote', mockBuildCommands);
+        expect(mockBasicStart).toHaveBeenCalledWith('PookieSoft', 'BongBot-Quote', mockCommandBuilderFn);
+    });
+
+    it.each(['SIGINT', 'SIGTERM'])('closes quote storage and exits on %s', async (signal) => {
+        const call = mockProcessOnce.mock.calls.find((c) => c[0] === signal);
+        expect(call).toBeDefined();
+        mockQuoteModuleClose.mockClear();
+        mockProcessExit.mockClear();
+
+        await (call![1] as () => Promise<void>)();
+
+        expect(mockQuoteModuleClose).toHaveBeenCalledTimes(1);
+        expect(mockProcessExit).toHaveBeenCalledWith(0);
     });
 
     it('registers a messageCreate listener on the bot', () => {
