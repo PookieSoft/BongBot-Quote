@@ -23,7 +23,7 @@ describe('QuoteBuilder', () => {
     });
 
     it('returns itself from addQuotes for chaining', () => {
-        expect(builder.addQuotes([{ quote: 'q', author: 'a' }])).toBe(builder);
+        expect(builder.addQuotes([{ text: 'q', author: 'a' }])).toBe(builder);
     });
 
     it('prefixes the title with a scroll emoji', () => {
@@ -35,8 +35,8 @@ describe('QuoteBuilder', () => {
 
     it('adds each quote as a non-inline field formatted with quote and author', () => {
         const quotes = [
-            { quote: 'Hello world', author: 'Alice' },
-            { quote: 'Goodbye', author: 'Bob' },
+            { text: 'Hello world', author: 'Alice' },
+            { text: 'Goodbye', author: 'Bob' },
         ];
         builder.addQuotes(quotes);
         const json = builder.build(createMockClient()).embeds[0].toJSON();
@@ -57,7 +57,7 @@ describe('QuoteBuilder', () => {
         const json = builder.build(client).embeds[0].toJSON();
         expect(client.user!.displayAvatarURL).toHaveBeenCalled();
         expect(json.footer).toEqual({
-            text: 'BongBot • Quotes from quotes.elmu.dev',
+            text: 'BongBot • Quotes',
             icon_url: 'http://example.com/bot_avatar.jpg',
         });
     });
@@ -79,6 +79,6 @@ describe('QuoteBuilder', () => {
         const client = { user: undefined } as unknown as ExtendedClient;
         const result = builder.build(client);
         const json = result.embeds[0].toJSON();
-        expect(json.footer?.text).toBe('BongBot • Quotes from quotes.elmu.dev');
+        expect(json.footer?.text).toBe('BongBot • Quotes');
     });
 });
