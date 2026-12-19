@@ -1,16 +1,71 @@
-import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags, Message } from 'discord.js';
-import { buildError, buildUnknownError, Caller } from '@pookiesoft/bongbot-core';
+import { SlashCommandBuilder, InteractionContextType } from 'discord.js';
+import { buildError, buildUnknownError } from '@pookiesoft/bongbot-core';
+import QuoteBuilder from './shared/quote_builder.js';
+import { GET_LIMIT } from '../../services/quote_service.js';
+import type { SlashCommandSubcommandBuilder, ChatInputCommandInteraction, Message } from 'discord.js';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
-import { QuoteDBAPI } from './shared/quotedb_api.js';
+import type { QuoteOperations } from '../../services/quote_service.js';
+import type { Quote } from '../../providers/types.js';
 
-const GET_LIMIT = 10;
-var _caller: Caller;
-var _quotedb: QuoteDBAPI;
+const EMPTY_REPLY_MESSAGE = "The message you replied to is empty or I can't access it.";
 
-export default {
-    data: new SlashCommandBuilder()
+/** build the /quote command around an injected QuoteService (constructed once at startup) */
+export function createQuoteCommand(service: QuoteOperations) {
+    return {
+        data: buildCommandData(),
+
+        async execute(interaction: ChatInputCommandInteraction, client: ExtendedClient) {
+            try {
+                return await handleSubcommand(service, interaction, client);
+            } catch (error) {
+                return await buildError(interaction, error);
+            }
+        },
+
+        async executeReply(message: Message, client: ExtendedClient) {
+            try {
+                const repliedTo = await message.fetchReference();
+                if (!repliedTo?.content) return EMPTY_REPLY_MESSAGE;
+                const quote = await service.create({
+                    text: repliedTo.content,
+                    author: repliedTo.member?.displayName ?? repliedTo.author.username,
+                    serverId: repliedTo.guildId ?? null,
+                    channelId: repliedTo.channelId,
+                    sourceMessageId: repliedTo.id,
+                    authorUserId: repliedTo.author.id,
+                    submittedByUserId: message.author.id,
+                });
+                return renderCreated(quote, client);
+            } catch (error) {
+                return await buildUnknownError(error);
+            }
+        },
+
+        fullDesc: {
+            description: 'Create and retrieve quotes!',
+            options: [
+                {
+                    name: 'create',
+                    description: 'Create a new quote with the specified content and author',
+                },
+                {
+                    name: 'recent',
+                    description: `List the most recently recorded quotes. Up to ${GET_LIMIT} quotes will be shown at a time.`,
+                },
+                {
+                    name: 'random',
+                    description: `View a random selection of quotes. Up to ${GET_LIMIT} quotes will be shown at a time.`,
+                },
+            ],
+        },
+    };
+}
+
+function buildCommandData() {
+    return new SlashCommandBuilder()
         .setName('quote')
-        .setDescription('Manage your Pterodactyl panel servers')
+        .setDescription('Create and retrieve quotes')
+        .setContexts(InteractionContextType.Guild)
         .addSubcommand((subcommand) =>
             subcommand
                 .setName('create')
@@ -23,95 +78,80 @@ export default {
                 )
         )
         .addSubcommand((subcommand) =>
-            subcommand
-                .setName('recent')
-                .setDescription('List of the most recently recorded quotes. Up to 10 quotes will be shown at a time.')
-                .addIntegerOption((option) =>
-                    option.setName('amount').setDescription('The amount of quotes to show (max: 10)').setRequired(false)
-                )
+            addRetrievalOptions(
+                subcommand
+                    .setName('recent')
+                    .setDescription(`List the most recently recorded quotes. Up to ${GET_LIMIT} quotes at a time.`)
+            )
         )
         .addSubcommand((subcommand) =>
-            subcommand
-                .setName('random')
-                .setDescription('View a random quote')
-                .addIntegerOption((option) =>
-                    option.setName('amount').setDescription('The amount of quotes to show (max: 10)').setRequired(false)
-                )
-        ),
-
-    async execute(interaction: ChatInputCommandInteraction, client: ExtendedClient) {
-        const subcommand = interaction.options.getSubcommand();
-        try {
-            if (!_quotedb) {
-                await initialize();
-            }
-            return await handleSubcommand(subcommand, client, interaction);
-        } catch (error) {
-            return await buildError(interaction, error);
-        }
-    },
-    async executeReply(message: Message, client: ExtendedClient) {
-        try {
-            const repliedToMessage = await message.fetchReference();
-            if (!repliedToMessage || !repliedToMessage.content)
-                return "The message you replied to is empty or I can't access it.";
-
-            const content = {
-                quote: repliedToMessage.content,
-                author: repliedToMessage.member?.displayName ?? repliedToMessage.author.username,
-            };
-            if (!_quotedb) {
-                await initialize();
-            }
-            return await _quotedb.createQuote(content, client);
-        } catch (error) {
-            return await buildUnknownError(error);
-        }
-    },
-    fullDesc: {
-        description: 'Create and retrieve quotes from the quote database!',
-        options: [
-            {
-                name: 'create',
-                description: 'Create a new quote with the specified content and author',
-            },
-            {
-                name: 'recent',
-                description: 'List the most recently recorded quotes. Up to 10 quotes will be shown at a time.',
-            },
-            {
-                name: 'random',
-                description: 'View a random selection of quotes. Up to 10 quotes will be shown at a time.',
-            },
-        ],
-    },
-};
-
-async function initialize() {
-    _caller = new Caller();
-    _quotedb = new QuoteDBAPI(_caller);
+            addRetrievalOptions(
+                subcommand.setName('random').setDescription(`View random quotes. Up to ${GET_LIMIT} quotes at a time.`)
+            )
+        );
 }
 
-async function handleSubcommand(subcommand: string, client: ExtendedClient, interaction: ChatInputCommandInteraction) {
+function addRetrievalOptions(subcommand: SlashCommandSubcommandBuilder) {
+    return subcommand
+        .addIntegerOption((option) =>
+            option
+                .setName('amount')
+                .setDescription(`The amount of quotes to show (max: ${GET_LIMIT})`)
+                .setRequired(false)
+        )
+        .addBooleanOption((option) =>
+            option
+                .setName('current_server_only')
+                .setDescription('Only show quotes from this server (default: true)')
+                .setRequired(false)
+        );
+}
+
+async function handleSubcommand(
+    service: QuoteOperations,
+    interaction: ChatInputCommandInteraction,
+    client: ExtendedClient
+) {
+    const subcommand = interaction.options.getSubcommand();
     switch (subcommand) {
         case 'create':
-            const content = {
-                quote: interaction.options.getString('quote', true),
-                author: interaction.options.getString('author', true),
-            };
-            return await _quotedb.createQuote(content, client);
+            return renderCreated(
+                await service.create({
+                    text: interaction.options.getString('quote', true),
+                    author: interaction.options.getString('author', true),
+                    serverId: interaction.guildId,
+                    channelId: interaction.channelId,
+                    submittedByUserId: interaction.user.id,
+                }),
+                client
+            );
         case 'recent':
         case 'random':
-            const route = subcommand === 'random' ? 'random' : 'search';
-            const amount = interaction.options.getInteger('amount') ?? 1;
-            if (amount < 1 || amount > GET_LIMIT) {
-                return await buildError(interaction, new Error(`Amount must be between 1 and ${GET_LIMIT}`));
-            }
-            return await _quotedb.getQuotes(client, interaction, amount, route);
+            return await handleRetrieval(service, subcommand, interaction, client);
         default:
             return {
                 content: 'Unknown subcommand',
                 ephemeral: true,
             };
     }
+}
+
+function renderCreated(quote: Quote, client: ExtendedClient) {
+    return new QuoteBuilder().setTitle('New Quote Created').addQuotes([quote]).build(client);
+}
+
+async function handleRetrieval(
+    service: QuoteOperations,
+    subcommand: 'recent' | 'random',
+    interaction: ChatInputCommandInteraction,
+    client: ExtendedClient
+) {
+    const quotes = await service[subcommand]({
+        serverId: interaction.guildId,
+        amount: interaction.options.getInteger('amount'),
+        currentServerOnly: interaction.options.getBoolean('current_server_only'),
+    });
+    if (quotes.length === 0) return await buildError(interaction, new Error('No quotes found.'));
+    const title = `${subcommand === 'random' ? 'Random' : 'Recent'} Quote${quotes.length > 1 ? 's' : ''}`;
+    return new QuoteBuilder().setTitle(title).addQuotes(quotes).build(client);
 }

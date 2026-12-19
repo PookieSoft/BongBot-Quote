@@ -12,6 +12,7 @@ ExecStart=/usr/bin/docker run \
   --name bongbot-quote \
   --env-file /etc/bongbot/quote.env \
   --volume /etc/bongbot/logs:/app/logs \
+  --volume /etc/bongbot/quote-data:/app/data \
   mirasi/bongbot-quote:latest
 
 ExecStop=/usr/bin/docker stop bongbot-quote

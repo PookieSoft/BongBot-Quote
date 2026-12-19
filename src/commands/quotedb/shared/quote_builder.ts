@@ -1,11 +1,11 @@
 import { EmbedBuilder, Colors } from 'discord.js';
-import { ExtendedClient } from '@pookiesoft/bongbot-core';
+import type { ExtendedClient } from '@pookiesoft/bongbot-core';
+import type { Quote } from '../../../providers/types.js';
 
 export default class QuoteBuilder {
     private embed: EmbedBuilder;
     constructor() {
         this.embed = new EmbedBuilder();
-        return this;
     }
 
     setTitle(title: string): QuoteBuilder {
@@ -13,10 +13,10 @@ export default class QuoteBuilder {
         return this;
     }
 
-    addQuotes(quotes: { quote: string; author: string }[]): QuoteBuilder {
+    addQuotes(quotes: Pick<Quote, 'text' | 'author'>[]): QuoteBuilder {
         this.embed.addFields(
             quotes.map((quote) => ({
-                name: `*"${quote.quote}"*`,
+                name: `*"${quote.text}"*`,
                 value: `🪶 - ${quote.author}`,
                 inline: false,
             }))
@@ -26,7 +26,7 @@ export default class QuoteBuilder {
 
     build(client: ExtendedClient): { embeds: [EmbedBuilder] } {
         this.embed.setFooter({
-            text: `BongBot • Quotes from quotes.elmu.dev`,
+            text: 'BongBot • Quotes',
             iconURL: client.user?.displayAvatarURL(),
         });
         this.embed.setTimestamp();

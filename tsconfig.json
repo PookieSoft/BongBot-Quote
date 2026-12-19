@@ -16,7 +16,7 @@
         "noImplicitReturns": false,
         "noFallthroughCasesInSwitch": true,
         "rootDir": "./src",
-        "types": ["jest", "node"],
+        "types": ["node"],
         "paths": {
             "@pookiesoft/bongbot-core": ["./node_modules/@pookiesoft/bongbot-core/dist/index"]
         }

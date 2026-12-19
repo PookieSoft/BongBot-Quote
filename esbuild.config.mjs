@@ -1,90 +1,41 @@
 import esbuild from 'esbuild';
 import { cpSync, existsSync, mkdirSync } from 'fs';
 
-const nativeModulePlugin = {
-    name: 'native-module-plugin',
-    setup(build) {
-        build.onLoad({ filter: /\.node$/ }, (args) => {
-            return {
-                contents: `
-                    import { createRequire } from 'module';
-                    const require = createRequire(import.meta.url);
-                    module.exports = require(${JSON.stringify(args.path)});
-                `,
-                loader: 'js',
-            };
-        });
-    },
-};
-
-const isWatch = process.argv.includes('--watch');
-const minify = process.argv.includes('--minify');
-const isLib = process.argv.includes('--lib');
-
-const standaloneBuildOptions = {
-    entryPoints: ['src/standalone.ts'],
-    bundle: true,
-    platform: 'node',
-    target: 'esnext',
-    format: 'esm',
-    outdir: 'dist',
-    external: ['node:*'],
-    banner: {
-        js: 'import { createRequire } from "module"; import { fileURLToPath } from "url"; import { dirname } from "path"; const require = createRequire(import.meta.url); const __filename = fileURLToPath(import.meta.url); const __dirname = dirname(__filename);',
-    },
-    plugins: [nativeModulePlugin],
-    minify: true,
-    sourcemap: true,
-    keepNames: true,
-    sourcesContent: true,
-    loader: {
-        '.node': 'copy',
-    },
-};
-
-const libBuildOptions = {
+/**
+ * Library build for composite bots (npm run build:lib). The standalone bot is built with `bun build` instead.
+ * bongbot-core is bundled; discord.js is a peer dependency and the SQLite drivers are runtime built-ins
+ * (better-sqlite3 is only reached through bongbot-core's Node logger).
+ */
+const LIB_BUILD_OPTIONS = {
     entryPoints: ['src/index.ts'],
     bundle: true,
     platform: 'node',
     target: 'esnext',
     format: 'esm',
     outdir: 'dist',
-    external: ['node:*', 'discord.js', 'better-sqlite3'],
-    plugins: [nativeModulePlugin],
+    external: ['node:*', 'bun:sqlite', 'discord.js', 'better-sqlite3'],
     minify: false,
     sourcemap: true,
     keepNames: true,
 };
+const CORE_RESPONSES_DIR = 'node_modules/@pookiesoft/bongbot-core/dist/responses';
+const DEST_RESPONSES_DIR = 'dist/responses';
 
-const buildOptions = isLib ? libBuildOptions : standaloneBuildOptions;
+await esbuild.build(LIB_BUILD_OPTIONS);
+copyCoreResponses();
+console.log('Build complete!');
 
-// Copy bongbot-core response files to dist
+/** bundled bongbot-core reads its response files from dist/responses at runtime */
 function copyCoreResponses() {
-    const coreResponsesDir = 'node_modules/@pookiesoft/bongbot-core/dist/responses';
-    const destDir = 'dist/responses';
-
-    if (!existsSync(coreResponsesDir)) {
+    if (!existsSync(CORE_RESPONSES_DIR)) {
         console.warn('⚠ bongbot-core responses not found, skipping copy');
         return;
     }
-
     try {
-        if (!existsSync(destDir)) {
-            mkdirSync(destDir, { recursive: true });
-        }
-        cpSync(coreResponsesDir, destDir, { recursive: true });
+        mkdirSync(DEST_RESPONSES_DIR, { recursive: true });
+        cpSync(CORE_RESPONSES_DIR, DEST_RESPONSES_DIR, { recursive: true });
         console.log('✓ Copied core response files');
     } catch (error) {
         throw new Error(`Error copying core responses: ${error.message}`);
     }
-}
-
-if (isWatch) {
-    const ctx = await esbuild.context(buildOptions);
-    await ctx.watch();
-    console.log('Watching for changes...');
-} else {
-    await esbuild.build(buildOptions);
-    copyCoreResponses();
-    console.log('Build complete!');
 }
