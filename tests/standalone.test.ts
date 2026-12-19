@@ -1,15 +1,15 @@
 import { vi, describe, it, expect, beforeAll, beforeEach, type Mock } from 'vitest';
 
-const fakeBotUserId = 'bot123';
+const FAKE_BOT_USER_ID = 'bot123';
 const mockOn = vi.fn();
 const mockExecuteReply = vi.fn<(...args: any[]) => Promise<any>>();
-const fakeBot: any = {
-    user: { id: fakeBotUserId },
+const FAKE_BOT: any = {
+    user: { id: FAKE_BOT_USER_ID },
     on: mockOn,
     commands: new Map([['quote', { data: { name: 'quote' }, executeReply: mockExecuteReply }]]),
 };
 
-const mockBasicStart = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue(fakeBot);
+const mockBasicStart = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue(FAKE_BOT);
 const mockBuildUnknownError = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
     content: 'mock-unknown-error',
     isError: true,
@@ -26,10 +26,10 @@ vi.doMock('../src/commands/build_commands.js', () => ({
     default: mockBuildCommands,
 }));
 
-const fakeQuoteCommand = { data: { name: 'quote' } };
+const FAKE_QUOTE_COMMAND = { data: { name: 'quote' } };
 const mockQuoteModuleClose = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 const mockCreateQuoteModule = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
-    command: fakeQuoteCommand,
+    command: FAKE_QUOTE_COMMAND,
     close: mockQuoteModuleClose,
 });
 vi.doMock('../src/quote_module.js', () => ({
@@ -47,7 +47,7 @@ const createMessage = (overrides: Partial<any> = {}) => {
         author: { bot: false },
         mentions,
         reference: { messageId: 'parent' },
-        content: `<@${fakeBotUserId}>`,
+        content: `<@${FAKE_BOT_USER_ID}>`,
         reply: vi.fn(),
         ...overrides,
     };
@@ -82,7 +82,7 @@ describe('standalone (quote bot entry point)', () => {
     });
 
     it('calls basicStart with the right owner, repo and a command builder for the quote command', () => {
-        expect(mockBuildCommands).toHaveBeenCalledWith(fakeQuoteCommand);
+        expect(mockBuildCommands).toHaveBeenCalledWith(FAKE_QUOTE_COMMAND);
         expect(mockBasicStart).toHaveBeenCalledTimes(1);
         expect(mockBasicStart).toHaveBeenCalledWith('PookieSoft', 'BongBot-Quote', mockCommandBuilderFn);
     });
@@ -139,14 +139,14 @@ describe('standalone (quote bot entry point)', () => {
                 content: 'BongBot is thinking...',
                 allowedMentions: { repliedUser: false },
             });
-            expect(mockExecuteReply).toHaveBeenCalledWith(msg, fakeBot);
+            expect(mockExecuteReply).toHaveBeenCalledWith(msg, FAKE_BOT);
             expect(thinking.delete).toHaveBeenCalled();
             expect(msg.reply).toHaveBeenNthCalledWith(2, { embeds: ['quote-embed'] });
         });
 
         it('strips the bot mention before checking for additional content', async () => {
             const thinking = { delete: vi.fn<() => Promise<any>>().mockResolvedValue(undefined) };
-            const msg = createMessage({ content: `   <@${fakeBotUserId}>   ` });
+            const msg = createMessage({ content: `   <@${FAKE_BOT_USER_ID}>   ` });
             (msg.reply as Mock).mockResolvedValueOnce(thinking).mockResolvedValueOnce(undefined);
             mockExecuteReply.mockResolvedValueOnce({ embeds: ['quote-embed'] });
 
@@ -157,7 +157,7 @@ describe('standalone (quote bot entry point)', () => {
 
         it('also handles the nickname mention form (<@!id>)', async () => {
             const thinking = { delete: vi.fn<() => Promise<any>>().mockResolvedValue(undefined) };
-            const msg = createMessage({ content: `<@!${fakeBotUserId}>` });
+            const msg = createMessage({ content: `<@!${FAKE_BOT_USER_ID}>` });
             (msg.reply as Mock).mockResolvedValueOnce(thinking).mockResolvedValueOnce(undefined);
             mockExecuteReply.mockResolvedValueOnce({ embeds: ['quote-embed'] });
 
@@ -168,7 +168,7 @@ describe('standalone (quote bot entry point)', () => {
 
         it('returns early without replying when there is extra content beyond the mention', async () => {
             const msg = createMessage({
-                content: `<@${fakeBotUserId}> some extra text`,
+                content: `<@${FAKE_BOT_USER_ID}> some extra text`,
             });
 
             await messageHandler(msg);

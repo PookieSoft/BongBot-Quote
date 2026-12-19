@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-const handlers = [
+const HANDLERS = [
     http.get('https://api.github.com/repos/Mirasii/BongBot-Quote/releases/latest', () => {
         return HttpResponse.json({
             tag_name: 'v1.0.0',
@@ -25,4 +25,4 @@ const handlers = [
     }),
 ];
 
-export { handlers };
+export { HANDLERS };

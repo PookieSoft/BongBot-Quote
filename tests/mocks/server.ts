@@ -1,6 +1,6 @@
 import { setupServer } from 'msw/node';
-import { handlers } from './handlers.js';
+import { HANDLERS } from './handlers.js';
 
-const server = setupServer(...handlers);
+const server = setupServer(...HANDLERS);
 
 export { server };

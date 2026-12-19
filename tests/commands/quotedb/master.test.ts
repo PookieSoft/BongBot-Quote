@@ -53,7 +53,7 @@ const createInteraction = (subcommand: string, values: Record<string, any> = {},
         ...overrides,
     }) as unknown as ChatInputCommandInteraction;
 
-const fakeClient = { user: { displayAvatarURL: vi.fn(() => 'http://example.com/avatar.png') } } as any;
+const FAKE_CLIENT = { user: { displayAvatarURL: vi.fn(() => 'http://example.com/avatar.png') } } as any;
 
 const embedJson = (result: any) => result.embeds[0].toJSON();
 
@@ -111,7 +111,7 @@ describe('quote master command', () => {
             service.create.mockResolvedValueOnce(makeQuote('a quote', 'an author'));
             const interaction = createInteraction('create', { quote: 'a quote', author: 'an author' });
 
-            const result = await command.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, FAKE_CLIENT);
 
             expect(service.create).toHaveBeenCalledWith({
                 text: 'a quote',
@@ -131,7 +131,7 @@ describe('quote master command', () => {
             service[subcommand].mockResolvedValueOnce([makeQuote('q', 'a')]);
             const interaction = createInteraction(subcommand, { amount: 3, current_server_only: false });
 
-            const result = await command.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, FAKE_CLIENT);
 
             expect(service[subcommand]).toHaveBeenCalledWith({
                 serverId: 'server-a',
@@ -144,7 +144,7 @@ describe('quote master command', () => {
         it('passes unset options through as null so the service applies defaults', async () => {
             service.recent.mockResolvedValueOnce([makeQuote('q', 'a')]);
 
-            await command.execute(createInteraction('recent'), fakeClient);
+            await command.execute(createInteraction('recent'), FAKE_CLIENT);
 
             expect(service.recent).toHaveBeenCalledWith({
                 serverId: 'server-a',
@@ -159,7 +159,7 @@ describe('quote master command', () => {
         ] as const)('pluralises the %s title for multiple quotes', async (subcommand, title) => {
             service[subcommand].mockResolvedValueOnce([makeQuote('q1', 'a1'), makeQuote('q2', 'a2')]);
 
-            const result = await command.execute(createInteraction(subcommand), fakeClient);
+            const result = await command.execute(createInteraction(subcommand), FAKE_CLIENT);
 
             expect(embedJson(result).title).toBe(`📜 ${title}`);
             expect(embedJson(result).fields).toHaveLength(2);
@@ -169,7 +169,7 @@ describe('quote master command', () => {
             service.random.mockResolvedValueOnce([]);
             const interaction = createInteraction('random');
 
-            const result = await command.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, FAKE_CLIENT);
 
             expect(mockBuildError).toHaveBeenCalledWith(
                 interaction,
@@ -179,7 +179,7 @@ describe('quote master command', () => {
         });
 
         it('returns an unknown subcommand response for an unrecognised subcommand', async () => {
-            const result = await command.execute(createInteraction('mystery'), fakeClient);
+            const result = await command.execute(createInteraction('mystery'), FAKE_CLIENT);
 
             expect(result).toEqual({ content: 'Unknown subcommand', ephemeral: true });
         });
@@ -189,7 +189,7 @@ describe('quote master command', () => {
             service.recent.mockRejectedValueOnce(err);
             const interaction = createInteraction('recent', { amount: 11 });
 
-            const result = await command.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, FAKE_CLIENT);
 
             expect(mockBuildError).toHaveBeenCalledWith(interaction, err);
             expect(result).toEqual({ isError: true, content: 'mocked build error' });
@@ -214,14 +214,14 @@ describe('quote master command', () => {
             }) as unknown as Message;
 
         it('returns a hint when the replied-to message has no content', async () => {
-            const result = await command.executeReply(createMessage(repliedTo({ content: '' })), fakeClient);
+            const result = await command.executeReply(createMessage(repliedTo({ content: '' })), FAKE_CLIENT);
 
             expect(result).toBe("The message you replied to is empty or I can't access it.");
             expect(service.create).not.toHaveBeenCalled();
         });
 
         it('returns a hint when fetchReference resolves to null', async () => {
-            const result = await command.executeReply(createMessage(null), fakeClient);
+            const result = await command.executeReply(createMessage(null), FAKE_CLIENT);
 
             expect(result).toBe("The message you replied to is empty or I can't access it.");
         });
@@ -229,7 +229,7 @@ describe('quote master command', () => {
         it('stores the source message metadata and renders the created quote', async () => {
             service.create.mockResolvedValueOnce(makeQuote('a wise quote', 'Nick'));
 
-            const result = await command.executeReply(createMessage(repliedTo()), fakeClient);
+            const result = await command.executeReply(createMessage(repliedTo()), FAKE_CLIENT);
 
             expect(service.create).toHaveBeenCalledWith({
                 text: 'a wise quote',
@@ -246,7 +246,7 @@ describe('quote master command', () => {
         it('falls back to the username without a guild member, and a null server outside guilds', async () => {
             service.create.mockResolvedValueOnce(makeQuote('a quote', 'fallback'));
 
-            await command.executeReply(createMessage(repliedTo({ member: null, guildId: null })), fakeClient);
+            await command.executeReply(createMessage(repliedTo({ member: null, guildId: null })), FAKE_CLIENT);
 
             expect(service.create).toHaveBeenCalledWith(
                 expect.objectContaining({ author: 'fallback', serverId: null })
@@ -258,7 +258,7 @@ describe('quote master command', () => {
             const message = createMessage(null);
             (message.fetchReference as Mock<any>).mockRejectedValueOnce(err);
 
-            const result = await command.executeReply(message, fakeClient);
+            const result = await command.executeReply(message, FAKE_CLIENT);
 
             expect(mockBuildUnknownError).toHaveBeenCalledWith(err);
             expect(result).toEqual({ isError: true, content: 'mocked unknown error' });
@@ -268,7 +268,7 @@ describe('quote master command', () => {
             const err = new Error('Quote text cannot exceed 250 characters.');
             service.create.mockRejectedValueOnce(err);
 
-            await command.executeReply(createMessage(repliedTo()), fakeClient);
+            await command.executeReply(createMessage(repliedTo()), FAKE_CLIENT);
 
             expect(mockBuildUnknownError).toHaveBeenCalledWith(err);
         });

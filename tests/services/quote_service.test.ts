@@ -3,7 +3,7 @@ import { QuoteService, GET_LIMIT, MAX_TEXT_LENGTH, MAX_AUTHOR_LENGTH } from '../
 import { QuoteValidationError } from '../../src/providers/quote_errors.js';
 import type { Quote, QuoteProvider } from '../../src/providers/types.js';
 
-const storedQuote: Quote = {
+const STORED_QUOTE: Quote = {
     id: 'id-1',
     text: 'a quote',
     author: 'an author',
@@ -16,9 +16,9 @@ const storedQuote: Quote = {
 };
 
 const createFakeProvider = () => ({
-    create: vi.fn<QuoteProvider['create']>().mockResolvedValue(storedQuote),
-    recent: vi.fn<QuoteProvider['recent']>().mockResolvedValue([storedQuote]),
-    random: vi.fn<QuoteProvider['random']>().mockResolvedValue([storedQuote]),
+    create: vi.fn<QuoteProvider['create']>().mockResolvedValue(STORED_QUOTE),
+    recent: vi.fn<QuoteProvider['recent']>().mockResolvedValue([STORED_QUOTE]),
+    random: vi.fn<QuoteProvider['random']>().mockResolvedValue([STORED_QUOTE]),
     close: vi.fn<QuoteProvider['close']>().mockResolvedValue(undefined),
 });
 
@@ -38,7 +38,7 @@ describe('QuoteService', () => {
             const result = await service.create(input);
 
             expect(provider.create).toHaveBeenCalledWith(input);
-            expect(result).toBe(storedQuote);
+            expect(result).toBe(STORED_QUOTE);
         });
 
         it('trims surrounding whitespace from the text and author', async () => {
@@ -91,7 +91,7 @@ describe('QuoteService', () => {
             const result = await service[method]({ serverId: 'server-a' });
 
             expect(provider[method]).toHaveBeenCalledWith({ limit: 1, serverId: 'server-a' });
-            expect(result).toEqual([storedQuote]);
+            expect(result).toEqual([STORED_QUOTE]);
         });
 
         it('queries every server when current_server_only is disabled', async () => {

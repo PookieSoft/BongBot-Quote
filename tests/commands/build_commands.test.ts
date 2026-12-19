@@ -9,7 +9,7 @@ vi.doMock('@pookiesoft/bongbot-core', () => ({
 
 const { default: buildCommands } = await import('../../src/commands/build_commands.js');
 
-const quoteCommand = { data: { name: 'quote' } } as any;
+const QUOTE_COMMAND = { data: { name: 'quote' } } as any;
 
 describe('buildCommands', () => {
     let mockClient: ExtendedClient;
@@ -20,11 +20,11 @@ describe('buildCommands', () => {
     });
 
     it('returns a builder that registers the supplied quote command via bongbot-core', () => {
-        const builder = buildCommands(quoteCommand);
+        const builder = buildCommands(QUOTE_COMMAND);
 
         const result = builder(mockClient);
 
-        expect(mockCommandBuilder).toHaveBeenCalledWith(mockClient, [quoteCommand]);
+        expect(mockCommandBuilder).toHaveBeenCalledWith(mockClient, [QUOTE_COMMAND]);
         expect(result).toEqual(['quote']);
     });
 });
