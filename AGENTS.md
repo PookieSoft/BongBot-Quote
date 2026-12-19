@@ -1,10 +1,8 @@
-# CLAUDE.md
-
 # Project: BongBot-Quote
 
 ## Project Description
 
-A Discord Bot built on NodeJS in TypeScript for Pterodactyl server management. Shared infrastructure (helpers, loggers, config, responses) lives in the `@pookiesoft/bongbot-core` package.
+A Discord bot built in TypeScript for creating and retrieving quotes, stored in SQLite. It runs standalone (Bun, in Docker) and is also published as a package that composite bots register under Node. Shared infrastructure (helpers, loggers, config, responses) lives in the `@pookiesoft/bongbot-core` package.
 
 ## Tech Stack:
 
@@ -15,27 +13,25 @@ A Discord Bot built on NodeJS in TypeScript for Pterodactyl server management. S
 
 ## Code Conventions
 
-- 4-space indentation
-- PascalCase for class declarations
-- snake_case preferred for file names and bot input variables
-- camelCase for code variables and functions
-- Functional components with Object-Orientated design where appropriate for code re-usabilities, e.g. separating database interactions from implementation for re-usability.
-- Early return statements should be used to prevent nesting, e.g. instead of `if (condition) { ...logic }`, do `if (condition) { return; } ...logic`. Create helper functions if necessary to facilitate this.
-- Files should be structured according to the following design implementation:
-    - import statements
-    - constant declarations
-    - "main" function/export
-    - helper functions, in the order that they appear
-    - interface declarations
+Follow the TypeScript conventions in [`.claude/skills/typescript/SKILL.md`](.claude/skills/typescript/SKILL.md): naming and casing (including `snake_case` file names), formatting, file layout order, early returns, `interface` vs `type`, imports, type co-location, constant naming and dependency injection. Read it before writing or reviewing code.
+
+The rules in this file are specific to this project and take precedence over the skill where they are more detailed.
 
 ## Project Structure
 
-- /src - Main source code
-    - /commands - Slash commands
-    - /helpers - Ptero-specific helpers (database.ts)
-    - /services - Ptero-specific services (databasePool.ts)
-- tests - Test Files
-- data - .db files for SQLite usage (data folder is in gitignore and shouldn't be committed)
+- `src/` - Main source code
+    - `standalone.ts` - Entry point for the standalone bot
+    - `index.ts` - Package exports for composite bots
+    - `quote_module.ts` - Composition root: opens storage and builds the provider, service and command
+    - `commands/` - Slash commands
+        - `build_commands.ts` - Builds the command list passed to bongbot-core
+        - `quotedb/master.ts` - The `/quote` master command
+        - `quotedb/shared/` - Shared command helpers (`quote_builder.ts`)
+    - `services/` - Business logic and validation (`quote_service.ts`)
+    - `providers/` - Storage: provider contract and types (`types.ts`), SQLite implementation, database opening and errors
+    - `types/` - Ambient declarations for untyped modules (`bun_sqlite.d.ts`)
+- `tests/` - Test files, mirroring the `src/` layout
+- `data/` - SQLite `.db` files (in `.gitignore`, never commit)
 
 ## Shared Code (bongbot-core)
 
@@ -80,8 +76,11 @@ Rules:
 # Build for production (minified)
 npm run build
 
-# Build for dev (requires docker)
-npm run dev
+# Build the package for composite bots (ESM bundle + type declarations)
+npm run build:lib
+
+# Build and run in Docker for dev (requires docker and NODE_AUTH_TOKEN)
+npm run build-dev
 
 # Run all tests with coverage
 npm test
@@ -98,10 +97,14 @@ npx vitest
 
 ### Entry Point and Bot Lifecycle
 
-`src/index.ts` bootstraps the bot:
+`src/standalone.ts` bootstraps the standalone bot:
 
-1. Calls the BongBot Core startup handler
-2. Adds a message handler to the bot to handle replies.
+1. Creates the quote module (`createQuoteModule`), which opens the SQLite database once
+2. Calls the BongBot Core startup handler (`basicStart`) with the quote command
+3. Closes quote storage on `SIGINT`/`SIGTERM`
+4. Adds a message handler so replying to a message and mentioning the bot creates a quote
+
+`src/index.ts` is the package entry for composite bots. It exports `quotedb`, a command that opens storage on first use, plus the module, service, provider and types for bots that manage the database themselves.
 
 ### Command Structure
 
@@ -111,15 +114,14 @@ Commands follow a consistent pattern with required exports:
 - `execute(interaction, bot)`: Main handler for slash commands
 - `fullDesc`: Object with `description` and `options` for the help command
 
-Commands are registered in `src/commands/buildCommands.ts` - add new commands to the `commandsArray`.
-They are passed to the commandBuilder helper from bongbot-core.
+Commands are registered in `src/commands/build_commands.ts`, which takes already-constructed commands and passes them to bongbot-core's `commandBuilder`. Add new commands to the array passed there.
 
 ### Subcommand Pattern (Quotes)
 
 Complex features use a master command with subcommands. See `src/commands/quotedb/master.ts`:
 
 - Master file defines the SlashCommandBuilder with `.addSubcommand()`
-- Subcommands are simple and use an API layer class to interact with quotedb
+- Subcommands are simple and call `QuoteService` (injected as `QuoteOperations`), which validates input and calls the storage provider
 - Master's `execute()` routes to subcommand handlers via switch statement
   This is a new structure that is expected to be the standard structure going forward for when multiple commands interact with a system.
 
