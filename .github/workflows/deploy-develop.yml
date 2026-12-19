@@ -28,3 +28,13 @@ jobs:
             coverage-comment: true
             environment: Dev
         secrets: inherit
+
+    # Second test run under Node, the runtime composite bots import the package with.
+    # Tests only: the bun job above owns the Docker image, dev deploy and coverage comment.
+    ci-node:
+        uses: PookieSoft/workflows/.github/workflows/pr-ci.yml@v1
+        with:
+            runtime: node
+            coverage-comment: false
+            environment: Dev
+        secrets: inherit
