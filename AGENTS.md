@@ -8,7 +8,7 @@ A Discord bot built in TypeScript for creating and retrieving quotes, stored in 
 
 - Bot: TypeScript
 - Database: SQLite
-- Testing: Vitest (`@vitest/coverage-v8`), MSW
+- Testing: Vitest (`@vitest/coverage-v8`)
 - Core Library: @pookiesoft/bongbot-core
 
 ## Code Conventions
@@ -127,12 +127,10 @@ Complex features use a master command with subcommands. See `src/commands/quoted
 
 ### Testing Setup
 
-Tests use **Vitest** (not Jest; the project migrated away from Jest) with MSW for HTTP mocking. Configuration lives in `vitest.config.ts`:
+Tests use **Vitest** (not Jest; the project migrated away from Jest). Configuration lives in `vitest.config.ts`; there is no global setup file.
 
-- `tests/setup.ts`: Global MSW server lifecycle (listen/reset/close) and a `better-sqlite3` mock for bongbot-core's logger
-- `tests/mocks/server.ts`: MSW server instance
-- `tests/mocks/handlers.ts`: Default HTTP handlers
 - `tests/mocks/bun_sqlite.ts`: Stand-in for `bun:sqlite`, aliased in only when tests run under Node
+- No test currently makes HTTP requests. If one is needed, mock it locally in that test (e.g. add MSW as a dev dependency and create a server in the test file)
 
 Vitest conventions:
 

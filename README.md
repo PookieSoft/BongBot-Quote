@@ -31,18 +31,11 @@ BongBot-Quote is a microservice in the BongBot ecosystem that stores and retriev
     ```
 
 2. **Configure environment variables**:
-   Copy the example environment file and update it with your credentials:
-
-    ```bash
-    cp .env.example .env
-    ```
-
-    Edit `.env` and add your Discord bot token and other API keys:
+   Create a `.env` file with your Discord bot token (see [Environment Configuration](#environment-configuration)):
 
     ```env
     DISCORD_API_KEY=your_discord_bot_token_here
     DISCORD_CHANNEL_ID=your_channel_id_here
-    # Add other API keys as needed
     ```
 
 3. **Run with Docker**:
@@ -69,12 +62,11 @@ BongBot-Quote is a microservice in the BongBot ecosystem that stores and retriev
 
 ## Environment Configuration
 
-| Variable              | Required | Description                                               |
-| --------------------- | -------- | --------------------------------------------------------- |
-| `DISCORD_API_KEY`     | ✅       | Your Discord bot token                                    |
-| `DISCORD_BOT_USER_ID` | ✅       | Your Discord Bot User Id for detecting replies to the bot |
-| `DISCORD_CHANNEL_ID`  | ❌       | Default channel ID for info card on bot launch            |
-| `QUOTE_DATABASE_PATH` | ❌       | SQLite file location (default `./data/quotes.db`)         |
+| Variable              | Required | Description                                       |
+| --------------------- | -------- | ------------------------------------------------- |
+| `DISCORD_API_KEY`     | ✅       | Your Discord bot token                            |
+| `DISCORD_CHANNEL_ID`  | ❌       | Default channel ID for info card on bot launch    |
+| `QUOTE_DATABASE_PATH` | ❌       | SQLite file location (default `./data/quotes.db`) |
 
 ## Available Commands
 
