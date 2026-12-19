@@ -99,12 +99,40 @@ sudo systemctl start bongbot-quote
 
 ## Use in a Composite Bot
 
-Register the `quotedb` export like any other BongBot microbot command. It opens the database at `QUOTE_DATABASE_PATH` (default `./data/quotes.db`) on first use:
+A composite bot, such as BongBot, can run `/quote` alongside its own commands. It needs Node 24 or later, or Bun.
+
+### 1. Install the Package
+
+The package is on GitHub Packages. Add this `.npmrc` to the host bot, and set `NODE_AUTH_TOKEN` to a token with `read:packages` (see [Local Development](#local-development)):
+
+```ini
+@pookiesoft:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+```bash
+npm install @pookiesoft/bongbot-quote
+```
+
+The host bot must also have `discord.js` 14 (a peer dependency) and `better-sqlite3`. Bots built on `@pookiesoft/bongbot-core` already have `better-sqlite3`.
+
+### 2. Register the Command
+
+Add the `quotedb` export to the command list you pass to bongbot-core's `commandBuilder`. It opens the database at `QUOTE_DATABASE_PATH` (default `./data/quotes.db`) on first use:
 
 ```ts
+import { commandBuilder } from '@pookiesoft/bongbot-core';
+import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 import { quotedb } from '@pookiesoft/bongbot-quote';
 
-commands.push(quotedb);
+const commandsArray = [
+    // ...your other commands
+    quotedb,
+];
+
+export default function buildCommands(client: ExtendedClient) {
+    return commandBuilder(client, commandsArray);
+}
 ```
 
 To set the database path in code, or to close storage on shutdown, use `createQuoteModule`:
@@ -119,6 +147,43 @@ await quotes.close();
 ```
 
 The SQLite driver is picked at runtime: `bun:sqlite` under Bun, `node:sqlite` under Node (>= 24). No native add-ons are needed.
+
+### 3. Handle Replies
+
+The package registers the `/quote` command only. To let users quote a message by replying to it and mentioning the bot, the host bot must add its own message handler. It calls `executeReply` on the command named `quote`:
+
+```ts
+import type { Message, MessageReplyOptions } from 'discord.js';
+import { buildUnknownError } from '@pookiesoft/bongbot-core';
+
+bot.on('messageCreate', async (message: Message) => {
+    if (message.author.bot || !message.mentions.users.has(bot.user!.id)) return;
+    if (!message.reference) return;
+    const content = message.content.replace(new RegExp(`<@!?${bot.user!.id}>`, 'g'), '').trim();
+    if (content) return; // a mention with text belongs to other features, such as a chatbot
+    try {
+        const response = await bot.commands.get('quote')!.executeReply(message, bot);
+        await message.reply(response);
+    } catch (error) {
+        await message.reply((await buildUnknownError(error)) as MessageReplyOptions);
+    }
+});
+```
+
+**The command is named `quote`, not `create_quote`.** Looking up any other name returns `undefined`.
+
+### 4. Keep the Database on a Volume
+
+Quotes are stored in a SQLite file inside the host bot, at `QUOTE_DATABASE_PATH`. A relative path is resolved from the bot's working directory.
+
+**Mount that directory as a persistent volume, or quotes are lost when the host bot's container is replaced.** For a container with working directory `/app`, mount `/app/data`. See [Quote Storage](#quote-storage) for backups.
+
+### Upgrading from the QuoteDB API
+
+Older versions stored quotes through the QuoteDB API.
+
+- Remove `QUOTEDB_API_KEY` and `QUOTEDB_USER_ID` from the host bot's environment. They are no longer used.
+- Quotes stored in QuoteDB are not copied to SQLite. The new database starts empty.
 
 ## Local Development
 
