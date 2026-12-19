@@ -80,11 +80,11 @@ BongBot-Quote is a microservice in the BongBot ecosystem that stores and retriev
 
 - `/quote` - Server-only command with the following subcommands:
     - `create` - Create a new quote (text up to 250 characters, author up to 100)
-    - `recent` - Get up to 10 recent quotes (`amount`, `current-server-only`)
-    - `random` - Get up to 10 random quotes (`amount`, `current-server-only`)
+    - `recent` - Get up to 10 recent quotes (`amount`, `current_server_only`)
+    - `random` - Get up to 10 random quotes (`amount`, `current_server_only`)
 - Reply to a message and mention the bot (with no other text) to quote that message.
 
-`current-server-only` defaults to `true`. Every quote records the server it was created in; set the option to `false` to include quotes from all servers.
+`current_server_only` defaults to `true`. Every quote records the server it was created in; set the option to `false` to include quotes from all servers.
 
 ## Quote Storage
 

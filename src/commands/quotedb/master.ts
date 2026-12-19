@@ -106,7 +106,7 @@ function addRetrievalOptions(subcommand: SlashCommandSubcommandBuilder) {
         )
         .addBooleanOption((option) =>
             option
-                .setName('current-server-only')
+                .setName('current_server_only')
                 .setDescription('Only show quotes from this server (default: true)')
                 .setRequired(false)
         );
@@ -150,7 +150,7 @@ async function handleRetrieval(
     const quotes = await service[subcommand]({
         serverId: interaction.guildId,
         amount: interaction.options.getInteger('amount'),
-        currentServerOnly: interaction.options.getBoolean('current-server-only'),
+        currentServerOnly: interaction.options.getBoolean('current_server_only'),
     });
     if (quotes.length === 0) return await buildError(interaction, new Error('No quotes found.'));
     const title = `${subcommand === 'random' ? 'Random' : 'Recent'} Quote${quotes.length > 1 ? 's' : ''}`;

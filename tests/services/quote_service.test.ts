@@ -94,7 +94,7 @@ describe('QuoteService', () => {
             expect(result).toEqual([storedQuote]);
         });
 
-        it('queries every server when current-server-only is disabled', async () => {
+        it('queries every server when current_server_only is disabled', async () => {
             await service[method]({ serverId: 'server-a', amount: 3, currentServerOnly: false });
 
             expect(provider[method]).toHaveBeenCalledWith({ limit: 3 });
@@ -121,7 +121,7 @@ describe('QuoteService', () => {
             expect(provider[method]).not.toHaveBeenCalled();
         });
 
-        it('rejects current-server-only outside a server before querying storage', async () => {
+        it('rejects current_server_only outside a server before querying storage', async () => {
             await expect(service[method]({ serverId: null })).rejects.toThrow(
                 new QuoteValidationError('Server-only quotes can only be requested from inside a server.')
             );

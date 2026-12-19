@@ -93,10 +93,10 @@ describe('quote master command', () => {
             expect(create.options.find((o: any) => o.name === 'author').required).toBe(true);
         });
 
-        it.each(['recent', 'random'])('%s has optional amount and current-server-only options', (name) => {
+        it.each(['recent', 'random'])('%s has optional amount and current_server_only options', (name) => {
             const sub = command.data.toJSON().options!.find((o: any) => o.name === name) as any;
             const names = sub.options.map((o: any) => o.name);
-            expect(names).toEqual(['amount', 'current-server-only']);
+            expect(names).toEqual(['amount', 'current_server_only']);
             expect(sub.options.every((o: any) => !o.required)).toBe(true);
         });
 
@@ -129,7 +129,7 @@ describe('quote master command', () => {
             ['random', 'Random Quote'],
         ] as const)('routes %s to the service with the request options', async (subcommand, title) => {
             service[subcommand].mockResolvedValueOnce([makeQuote('q', 'a')]);
-            const interaction = createInteraction(subcommand, { amount: 3, 'current-server-only': false });
+            const interaction = createInteraction(subcommand, { amount: 3, 'current_server_only': false });
 
             const result = await command.execute(interaction, fakeClient);
 
