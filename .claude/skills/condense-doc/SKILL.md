@@ -12,11 +12,11 @@ Adapted in part from the reply rules of [i-have-adhd](https://github.com/ayghri/
 ## Process
 
 1. **Read the whole file first.** Note its audience (users, operators, contributors) and every command, path, link, value and table.
-2. **Write the rewrite to a temporary file**, not over the original.
-3. **Check it against the Preserve list below.** Every item from step 1 must still be there, unchanged.
-4. **Show a diff** (`git diff --no-index <original> <rewrite>`) and a short summary of what changed and what was cut.
-5. **List anything that looks wrong** in the original (broken commands, stale facts, mismatches with the code) as separate questions. Do not silently fix them.
-6. **Overwrite the original only after the user approves.**
+2. **Keep the original recoverable.** If the file is tracked by git with no uncommitted changes, git already holds it. Otherwise copy it to the scratchpad first, so the diff and an undo are possible.
+3. **Write the rewrite over the original**, so the user reviews it where the file lives. Do not wait for approval.
+4. **Check it against the Preserve list below.** Every item from step 1 must still be there, unchanged.
+5. **Show a diff** (`git diff <file>`, or `git diff --no-index <copy> <file>` for an untracked or already-changed file) and a short summary of what changed and what was cut.
+6. **List anything that looks wrong** in the original (broken commands, stale facts, mismatches with the code) as separate questions. Do not silently fix them, and say how to restore the original (`git restore <file>` or the copy's full path).
 
 ## Preserve Exactly
 

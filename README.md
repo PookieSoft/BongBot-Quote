@@ -116,6 +116,8 @@ npm install @pookiesoft/bongbot-quote
 
 The host bot must also have `discord.js` 14 (a peer dependency) and `better-sqlite3`. Bots built on `@pookiesoft/bongbot-core` already have `better-sqlite3`.
 
+**If the host bot bundles the package with esbuild, mark `bun:sqlite` as external** (`external: ['bun:sqlite']`), or the build fails with `Could not resolve "bun:sqlite"`. That driver is only loaded under Bun.
+
 ### 2. Register the Command
 
 Add the `quotedb` export to the command list you pass to bongbot-core's `commandBuilder`. It opens the database at `QUOTE_DATABASE_PATH` (default `./data/quotes.db`) on first use:
