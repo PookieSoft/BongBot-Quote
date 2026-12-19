@@ -1,19 +1,21 @@
-import { jest, describe, it, expect, beforeAll } from '@jest/globals';
+import { describe, it, expect } from '@jest/globals';
 
-jest.unstable_mockModule('../src/commands/quotedb/master.js', () => ({
-    default: { data: { name: 'quote' }, execute: jest.fn() },
-}));
+const indexModule = await import('../src/index.js');
 
 describe('index.ts (composite-bot entry point)', () => {
-    let indexModule: any;
-
-    beforeAll(async () => {
-        indexModule = await import('../src/index.js');
+    it.each([
+        'createQuoteModule',
+        'createQuoteCommand',
+        'QuoteService',
+        'SqliteQuoteProvider',
+        'openSqliteDatabase',
+        'QuoteStorageError',
+        'QuoteValidationError',
+    ])('exports %s', (name) => {
+        expect(typeof (indexModule as any)[name]).toBe('function');
     });
 
-    it('re-exports the quote master command as `quotedb` for composite use', () => {
-        expect(indexModule.quotedb).toBeDefined();
-        expect(indexModule.quotedb.data.name).toBe('quote');
-        expect(typeof indexModule.quotedb.execute).toBe('function');
+    it('no longer exports a pre-built quotedb command', () => {
+        expect((indexModule as any).quotedb).toBeUndefined();
     });
 });

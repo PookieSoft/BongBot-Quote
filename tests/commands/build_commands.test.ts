@@ -1,21 +1,15 @@
 import { jest, describe, it, expect, beforeEach } from '@jest/globals';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 
-const mockQuotedbCommand = {
-    data: { name: 'quote', toJSON: () => ({ name: 'quote' }) },
-};
-
-jest.unstable_mockModule('../../src/commands/quotedb/master.js', () => ({
-    default: mockQuotedbCommand,
-}));
-
-const mockCommandBuilder = jest.fn((bot: any, commands: any[]) => commands.map((c) => c.data.toJSON()));
+const mockCommandBuilder = jest.fn((_bot: any, commands: any[]) => commands.map((c) => c.data.name));
 
 jest.unstable_mockModule('@pookiesoft/bongbot-core', () => ({
     commandBuilder: mockCommandBuilder,
 }));
 
 const { default: buildCommands } = await import('../../src/commands/build_commands.js');
+
+const quoteCommand = { data: { name: 'quote' } } as any;
 
 describe('buildCommands', () => {
     let mockClient: ExtendedClient;
@@ -25,22 +19,12 @@ describe('buildCommands', () => {
         mockClient = { commands: new Map() } as unknown as ExtendedClient;
     });
 
-    it('delegates to commandBuilder from bongbot-core with the client and the quotedb command', () => {
-        buildCommands(mockClient);
+    it('returns a builder that registers the supplied quote command via bongbot-core', () => {
+        const builder = buildCommands(quoteCommand);
 
-        expect(mockCommandBuilder).toHaveBeenCalledTimes(1);
-        expect(mockCommandBuilder).toHaveBeenCalledWith(mockClient, [mockQuotedbCommand]);
-    });
+        const result = builder(mockClient);
 
-    it('returns whatever commandBuilder returns', () => {
-        mockCommandBuilder.mockReturnValueOnce(['serialized-quote']);
-
-        const result = buildCommands(mockClient);
-
-        expect(result).toEqual(['serialized-quote']);
-    });
-
-    it('does not throw on a fresh client', () => {
-        expect(() => buildCommands(mockClient)).not.toThrow();
+        expect(mockCommandBuilder).toHaveBeenCalledWith(mockClient, [quoteCommand]);
+        expect(result).toEqual(['quote']);
     });
 });
