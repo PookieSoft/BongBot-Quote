@@ -10,7 +10,7 @@ A Discord Bot built on NodeJS in TypeScript for Pterodactyl server management. S
 
 - Bot: TypeScript
 - Database: SQLite
-- Testing: jest, ts-jest
+- Testing: Vitest (`@vitest/coverage-v8`), MSW
 - Core Library: @pookiesoft/bongbot-core
 
 ## Code Conventions
@@ -68,11 +68,11 @@ Rules:
 - Never write or modify production code in `src/` without a failing test that requires the change.
 - Work in small increments: one behaviour per Red-Green-Refactor cycle.
 - Bug fixes start with a test that reproduces the bug and fails before the fix is applied.
-- Do not delete, skip (`.skip`, `xit`), or weaken existing tests to make a change pass. If a test is genuinely wrong, fix the test as its own explicit step and explain why.
+- Do not delete, skip (`.skip`, `.todo`), or weaken existing tests to make a change pass. If a test is genuinely wrong, fix the test as its own explicit step and explain why.
 - Run the relevant test file after each step, and run the full suite (`npm test`) before considering a task complete. Coverage must not decrease.
 - When reporting work, state the test(s) written, that they were observed failing, and that they now pass.
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+- Once a Red - Green - Refactor cycle is complete, commit that increment.
+- Negative paths must be explicitly tested. If a branch is unreachable, ask "why". If it is truly unreachable, remove it.
 
 ## Build and Development Commands
 
@@ -87,10 +87,13 @@ npm run dev
 npm test
 
 # Run a single test file
-NODE_OPTIONS=--experimental-vm-modules npx jest tests/commands/ping.test.ts
+npx vitest run tests/commands/quotedb/master.test.ts
 
 # Run tests matching a pattern
-NODE_OPTIONS=--experimental-vm-modules npx jest --testNamePattern="should return"
+npx vitest run -t "should return"
+
+# Watch mode
+npx vitest
 ```
 
 ### Entry Point and Bot Lifecycle
@@ -122,10 +125,20 @@ Complex features use a master command with subcommands. See `src/commands/quoted
 
 ### Testing Setup
 
-Tests use Jest with ESM support and MSW for HTTP mocking:
+Tests use **Vitest** (not Jest; the project migrated away from Jest) with MSW for HTTP mocking. Configuration lives in `vitest.config.ts`:
 
-- `tests/setup.ts`: Global MSW server lifecycle (listen/reset/close)
+- `tests/setup.ts`: Global MSW server lifecycle (listen/reset/close) and a `better-sqlite3` mock for bongbot-core's logger
 - `tests/mocks/server.ts`: MSW server instance
 - `tests/mocks/handlers.ts`: Default HTTP handlers
+- `tests/mocks/bun_sqlite.ts`: Stand-in for `bun:sqlite`, aliased in only when tests run under Node
 
-For tests requiring custom handlers, import `setupServer` from `msw/node` and create a local server. Use `jest.useFakeTimers()` for time-dependent tests.
+Vitest conventions:
+
+- Import test APIs explicitly from `vitest` (`import { vi, describe, it, expect } from 'vitest'`); globals are not enabled. Do not use `jest.*` or `@jest/globals`.
+- Mock modules with `vi.doMock(path, factory)` followed by `await import(...)` of the module under test, or with hoisted `vi.mock` plus `vi.hoisted` for shared mock state.
+- Mocks used with `new` need `function` implementations (`mockImplementation(function () { ... })`); arrow functions cannot be constructed.
+- `clearMocks` is disabled (matching Jest's default): call history persists across tests until a test clears it, so call `vi.clearAllMocks()` in `beforeEach` where needed.
+- Use `vi.useFakeTimers()` for time-dependent tests.
+- Storage tests use real temporary SQLite databases (`node:sqlite`), not mocks.
+- The suite must pass under both Node (latest LTS) and Bun: `bun run test` runs Vitest under Bun when no `node` binary is present.
+- `npm test` writes `coverage/coverage-summary.json`, `coverage/lcov.info` and `test-results/junit.xml`, which the shared CI reads. Keep those reporters when changing the config.
