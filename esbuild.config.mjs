@@ -17,6 +17,8 @@ const LIB_BUILD_OPTIONS = {
     minify: false,
     sourcemap: true,
     keepNames: true,
+    // bundled CommonJS (source-map-support, via bongbot-core) calls require(), which native ES modules lack under Node
+    banner: { js: 'import { createRequire } from "module"; const require = createRequire(import.meta.url);' },
 };
 const CORE_RESPONSES_DIR = 'node_modules/@pookiesoft/bongbot-core/dist/responses';
 const DEST_RESPONSES_DIR = 'dist/responses';
