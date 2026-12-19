@@ -2,7 +2,6 @@ import { createQuoteCommand } from './commands/quotedb/master.js';
 import { openSqliteDatabase } from './providers/open_sqlite_database.js';
 import { SqliteQuoteProvider } from './providers/sqlite_quote_provider.js';
 import { QuoteService } from './services/quote_service.js';
-import type { QuoteOperations } from './services/quote_service.js';
 
 export const DEFAULT_DATABASE_PATH = './data/quotes.db';
 
@@ -10,14 +9,17 @@ export const DEFAULT_DATABASE_PATH = './data/quotes.db';
  * Composition root: open storage, build the provider, service and command exactly once.
  * Used by the standalone bot and exported for composite bots, which own the returned lifecycle.
  */
-export async function createQuoteModule(options: QuoteModuleOptions = {}): Promise<QuoteModule> {
-    const databasePath = options.databasePath ?? process.env.QUOTE_DATABASE_PATH ?? DEFAULT_DATABASE_PATH;
+export async function createQuoteModule({
+    databasePath = process.env.QUOTE_DATABASE_PATH ?? DEFAULT_DATABASE_PATH,
+}: QuoteModuleOptions = {}): Promise<QuoteModule> {
     const provider = new SqliteQuoteProvider(await openSqliteDatabase(databasePath));
     const service = new QuoteService(provider);
     return {
         command: createQuoteCommand(service),
         service,
-        close: () => service.close(),
+        close() {
+            return service.close();
+        },
     };
 }
 
@@ -38,12 +40,17 @@ export function createLazyQuoteCommand(
         });
         return pending;
     };
-    const service: QuoteOperations = {
-        create: async (input) => (await load()).service.create(input),
-        recent: async (request) => (await load()).service.recent(request),
-        random: async (request) => (await load()).service.random(request),
-    };
-    return createQuoteCommand(service);
+    return createQuoteCommand({
+        async create(input) {
+            return (await load()).service.create(input);
+        },
+        async recent(request) {
+            return (await load()).service.recent(request);
+        },
+        async random(request) {
+            return (await load()).service.random(request);
+        },
+    });
 }
 
 export interface QuoteModuleOptions {
