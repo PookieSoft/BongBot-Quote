@@ -30,12 +30,12 @@
         "discord.js": "^14.26.3"
     },
     "devDependencies": {
-        "@pookiesoft/bongbot-core": "^1.6.1",
+        "@pookiesoft/bongbot-core": "^1.7.19",
         "@vitest/coverage-v8": "^5.1.2",
         "discord.js": "^14.26.3",
         "esbuild": "^0.28.0",
-        "prettier": "^3.8.3",
-        "typescript": "^6.0.3",
+        "prettier": "^3.10.3",
+        "typescript": "^7.1.2",
         "vitest": "^5.1.2"
     }
 }
