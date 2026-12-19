@@ -7,12 +7,12 @@
 
 Welcome to BongBot-Quote! 🤖
 
-BongBot-Quote is a microservice in the BongBot ecosystem, integration with quotedb features via a Discord bot. It leverages slash commands for retrieving and creating quotes.
+BongBot-Quote is a microservice in the BongBot ecosystem that stores and retrieves quotes via a Discord bot. Quotes are kept in a local SQLite database behind a storage-agnostic `QuoteProvider` interface.
 
 ## Features
 
-- **Quote Creation**: Create Quotes into an ElmuDB Quote Instance
-- **Quote Retrieval**: Retrieve up to 10 recent or random quotes from an ElmuDB Quote Instance
+- **Quote Creation**: Create quotes with `/quote create`, or by replying to a message and mentioning the bot
+- **Quote Retrieval**: Retrieve up to 10 recent or random quotes, from the current server (default) or every server
 
 ## Quick Start with Docker
 
@@ -50,19 +50,19 @@ BongBot-Quote is a microservice in the BongBot ecosystem, integration with quote
     ```bash
     # Build and run the container
     docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN -t bongbot-quote .
-    docker run --env-file .env --volume ./logs:/app/logs bongbot-quote
+    docker run --env-file .env --volume ./logs:/app/logs --volume ./data:/app/data bongbot-quote
     ```
 
     Or use the pre-built image:
 
     ```bash
     # Dev Build
-    docker run --env-file .env --volume --volume ./logs:/app/logs mirasi/bongbot-Quote-develop:latest
+    docker run --env-file .env --volume ./logs:/app/logs --volume ./data:/app/data mirasi/bongbot-quote-develop:latest
     ```
 
     ```bash
     # Release Build
-    docker run --env-file .env --volume --volume ./logs:/app/logs mirasi/bongbot-Quote:latest
+    docker run --env-file .env --volume ./logs:/app/logs --volume ./data:/app/data mirasi/bongbot-quote:latest
     ```
 
     **It is recommended you use docker for local development.**
@@ -74,15 +74,55 @@ BongBot-Quote is a microservice in the BongBot ecosystem, integration with quote
 | `DISCORD_API_KEY`     | ✅       | Your Discord bot token                                    |
 | `DISCORD_BOT_USER_ID` | ✅       | Your Discord Bot User Id for detecting replies to the bot |
 | `DISCORD_CHANNEL_ID`  | ❌       | Default channel ID for info card on bot launch            |
-| `QUOTEDB_API_KEY`     | ✅       | API Key for interacting with QuoteDB                      |
-| `QUOTEDB_USER_ID`     | ✅       | User Id for the QuoteDB Instance                          |
+| `QUOTE_DATABASE_PATH` | ❌       | SQLite file location (default `./data/quotes.db`)         |
 
 ## Available Commands
 
-- `/quote` - Interact with quotedb instance using the following subcommands:
-    - `create` - Create a new quote entry in the quote database
-    - `recent` - Get up to 10 recent quotes from the database
-    - `random` - Get up to 10 random quotes from the database
+- `/quote` - Server-only command with the following subcommands:
+    - `create` - Create a new quote (text up to 250 characters, author up to 100)
+    - `recent` - Get up to 10 recent quotes (`amount`, `current-server-only`)
+    - `random` - Get up to 10 random quotes (`amount`, `current-server-only`)
+- Reply to a message and mention the bot (with no other text) to quote that message.
+
+`current-server-only` defaults to `true`. Every quote records the server it was created in; set the option to `false` to include quotes from all servers.
+
+## Quote Storage
+
+Quotes are stored in SQLite at `QUOTE_DATABASE_PATH` (`/app/data/quotes.db` in the container). The schema is versioned with `PRAGMA user_version` and migrated automatically at startup. A database newer than the running build is refused, not downgraded.
+
+Mount `/app/data` as a volume or quotes are lost when the container is replaced. SQLite suits a single bot deployment with a local volume. Do not share one database file between several hosts or bot instances.
+
+### Backup and restore
+
+```bash
+# Consistent online backup (requires the sqlite3 CLI on the host)
+sqlite3 /etc/bongbot/quote-data/quotes.db ".backup '/path/to/backups/quotes-$(date +%F).db'"
+
+# Or stop the bot and copy the file
+sudo systemctl stop bongbot-quote
+cp /etc/bongbot/quote-data/quotes.db /path/to/backups/
+sudo systemctl start bongbot-quote
+
+# Restore: stop the bot, replace the file, start the bot
+sudo systemctl stop bongbot-quote
+cp /path/to/backups/quotes-YYYY-MM-DD.db /etc/bongbot/quote-data/quotes.db
+sudo systemctl start bongbot-quote
+```
+
+## Composite Bot Usage
+
+The package exports a composition entry point in place of a pre-built command. Call it once at startup:
+
+```ts
+import { createQuoteModule } from '@pookiesoft/bongbot-quote';
+
+const quotes = await createQuoteModule({ databasePath: './data/quotes.db' }); // optional, see QUOTE_DATABASE_PATH
+commands.push(quotes.command);
+// on shutdown
+await quotes.close();
+```
+
+The SQLite driver is chosen at runtime: `bun:sqlite` under Bun and `node:sqlite` under Node (>= 24). No native add-ons are needed.
 
 ## Local Development Setup
 
@@ -134,7 +174,7 @@ npm test
 npm test -- --coverage
 
 # Run specific test file
-npm test -- tests/commands/Quotedactyl/register_server.test.ts
+npm test -- tests/providers/sqlite_quote_provider.test.ts
 ```
 
 ## License

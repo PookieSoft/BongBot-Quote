@@ -49,7 +49,7 @@ const libBuildOptions = {
     target: 'esnext',
     format: 'esm',
     outdir: 'dist',
-    external: ['node:*', 'discord.js', 'better-sqlite3'],
+    external: ['node:*', 'bun:sqlite', 'discord.js', 'better-sqlite3'],
     plugins: [nativeModulePlugin],
     minify: false,
     sourcemap: true,
