@@ -1,4 +1,4 @@
-import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { EmbedBuilder, Colors } from 'discord.js';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 
@@ -7,7 +7,7 @@ const { default: QuoteBuilder } = await import('../../../../src/commands/quotedb
 const createMockClient = () =>
     ({
         user: {
-            displayAvatarURL: jest.fn(() => 'http://example.com/bot_avatar.jpg'),
+            displayAvatarURL: vi.fn(() => 'http://example.com/bot_avatar.jpg'),
         },
     }) as unknown as ExtendedClient;
 

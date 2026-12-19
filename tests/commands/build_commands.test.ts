@@ -1,9 +1,9 @@
-import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 
-const mockCommandBuilder = jest.fn((_bot: any, commands: any[]) => commands.map((c) => c.data.name));
+const mockCommandBuilder = vi.fn((_bot: any, commands: any[]) => commands.map((c) => c.data.name));
 
-jest.unstable_mockModule('@pookiesoft/bongbot-core', () => ({
+vi.doMock('@pookiesoft/bongbot-core', () => ({
     commandBuilder: mockCommandBuilder,
 }));
 
@@ -15,7 +15,7 @@ describe('buildCommands', () => {
     let mockClient: ExtendedClient;
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         mockClient = { commands: new Map() } as unknown as ExtendedClient;
     });
 

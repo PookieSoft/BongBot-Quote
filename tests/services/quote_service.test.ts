@@ -1,4 +1,4 @@
-import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { QuoteService, GET_LIMIT, MAX_TEXT_LENGTH, MAX_AUTHOR_LENGTH } from '../../src/services/quote_service.js';
 import { QuoteValidationError } from '../../src/providers/quote_errors.js';
 import type { Quote, QuoteProvider } from '../../src/providers/quote_provider.js';
@@ -16,10 +16,10 @@ const storedQuote: Quote = {
 };
 
 const createFakeProvider = () => ({
-    create: jest.fn<QuoteProvider['create']>().mockResolvedValue(storedQuote),
-    recent: jest.fn<QuoteProvider['recent']>().mockResolvedValue([storedQuote]),
-    random: jest.fn<QuoteProvider['random']>().mockResolvedValue([storedQuote]),
-    close: jest.fn<QuoteProvider['close']>().mockResolvedValue(undefined),
+    create: vi.fn<QuoteProvider['create']>().mockResolvedValue(storedQuote),
+    recent: vi.fn<QuoteProvider['recent']>().mockResolvedValue([storedQuote]),
+    random: vi.fn<QuoteProvider['random']>().mockResolvedValue([storedQuote]),
+    close: vi.fn<QuoteProvider['close']>().mockResolvedValue(undefined),
 });
 
 describe('QuoteService', () => {

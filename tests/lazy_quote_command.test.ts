@@ -1,10 +1,10 @@
-import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { vi, describe, it, expect, beforeEach, type Mock } from 'vitest';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import type { Quote } from '../src/providers/quote_provider.js';
 
-jest.unstable_mockModule('@pookiesoft/bongbot-core', () => ({
-    buildError: jest.fn(async (_i: any, error: any) => ({ isError: true, content: error.message })),
-    buildUnknownError: jest.fn(async (error: any) => ({ isError: true, content: error.message })),
+vi.doMock('@pookiesoft/bongbot-core', () => ({
+    buildError: vi.fn(async (_i: any, error: any) => ({ isError: true, content: error.message })),
+    buildUnknownError: vi.fn(async (error: any) => ({ isError: true, content: error.message })),
 }));
 
 const { createLazyQuoteCommand } = await import('../src/quote_module.js');
@@ -24,11 +24,11 @@ const quote: Quote = {
 const createFakeModule = () => ({
     command: {} as any,
     service: {
-        create: jest.fn<(...args: any[]) => Promise<Quote>>().mockResolvedValue(quote),
-        recent: jest.fn<(...args: any[]) => Promise<Quote[]>>().mockResolvedValue([quote]),
-        random: jest.fn<(...args: any[]) => Promise<Quote[]>>().mockResolvedValue([quote]),
+        create: vi.fn<(...args: any[]) => Promise<Quote>>().mockResolvedValue(quote),
+        recent: vi.fn<(...args: any[]) => Promise<Quote[]>>().mockResolvedValue([quote]),
+        random: vi.fn<(...args: any[]) => Promise<Quote[]>>().mockResolvedValue([quote]),
     },
-    close: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    close: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
 });
 
 const interaction = (subcommand: string) =>
@@ -49,11 +49,11 @@ const fakeClient = { user: { displayAvatarURL: () => undefined } } as any;
 
 describe('createLazyQuoteCommand', () => {
     let fakeModule: ReturnType<typeof createFakeModule>;
-    let factory: jest.Mock<(...args: any[]) => Promise<any>>;
+    let factory: Mock<(...args: any[]) => Promise<any>>;
 
     beforeEach(() => {
         fakeModule = createFakeModule();
-        factory = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue(fakeModule);
+        factory = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue(fakeModule);
     });
 
     it('exposes the same command shape as the injected command without opening storage', () => {

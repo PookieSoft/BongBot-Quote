@@ -1,10 +1,10 @@
-import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const mockBunDatabase = jest.fn();
-jest.unstable_mockModule('bun:sqlite', () => ({ Database: mockBunDatabase }), { virtual: true } as any);
+const mockBunDatabase = vi.fn();
+vi.doMock('bun:sqlite', () => ({ Database: mockBunDatabase }));
 
 const { openSqliteDatabase } = await import('../../src/providers/open_sqlite_database.js');
 const { QuoteStorageError } = await import('../../src/providers/quote_errors.js');
@@ -35,8 +35,10 @@ describe('openSqliteDatabase', () => {
     });
 
     it('opens a bun:sqlite database when running under Bun', async () => {
-        const fakeDb = { exec: jest.fn(), prepare: jest.fn(), close: jest.fn() };
-        mockBunDatabase.mockImplementation(() => fakeDb);
+        const fakeDb = { exec: vi.fn(), prepare: vi.fn(), close: vi.fn() };
+        mockBunDatabase.mockImplementation(function () {
+            return fakeDb;
+        });
         const dbPath = path.join(tempDir, 'quotes.db');
 
         const db = await openSqliteDatabase(dbPath, 'bun');
@@ -53,7 +55,9 @@ describe('openSqliteDatabase', () => {
     });
 
     it('detects Bun from the process versions', async () => {
-        mockBunDatabase.mockImplementation(() => ({}));
+        mockBunDatabase.mockImplementation(function () {
+            return {};
+        });
         Object.defineProperty(process.versions, 'bun', { value: '1.0.0', configurable: true });
         try {
             await openSqliteDatabase(path.join(tempDir, 'quotes.db'));

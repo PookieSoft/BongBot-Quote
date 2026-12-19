@@ -172,14 +172,14 @@ This project uses `@pookiesoft/bongbot-core` from GitHub Packages (private). You
 
 ## Testing
 
-The bot includes comprehensive test coverage using Jest:
+The bot includes comprehensive test coverage using Vitest:
 
 ```bash
 # Run all tests
 npm test
 
-# Run tests with coverage report
-npm test -- --coverage
+# Watch mode
+npx vitest
 
 # Run specific test file
 npm test -- tests/providers/sqlite_quote_provider.test.ts

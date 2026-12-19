@@ -1,18 +1,18 @@
-import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { vi, describe, it, expect, beforeEach, type Mock } from 'vitest';
 import { InteractionContextType } from 'discord.js';
 import type { ChatInputCommandInteraction, Message } from 'discord.js';
 import type { Quote } from '../../../src/providers/quote_provider.js';
 
-const mockBuildError = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
+const mockBuildError = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
     isError: true,
     content: 'mocked build error',
 });
-const mockBuildUnknownError = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
+const mockBuildUnknownError = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
     isError: true,
     content: 'mocked unknown error',
 });
 
-jest.unstable_mockModule('@pookiesoft/bongbot-core', () => ({
+vi.doMock('@pookiesoft/bongbot-core', () => ({
     buildError: mockBuildError,
     buildUnknownError: mockBuildUnknownError,
 }));
@@ -32,10 +32,10 @@ const makeQuote = (text: string, author: string): Quote => ({
 });
 
 const createService = () => ({
-    create: jest.fn<(...args: any[]) => Promise<Quote>>(),
-    recent: jest.fn<(...args: any[]) => Promise<Quote[]>>(),
-    random: jest.fn<(...args: any[]) => Promise<Quote[]>>(),
-    close: jest.fn<() => Promise<void>>(),
+    create: vi.fn<(...args: any[]) => Promise<Quote>>(),
+    recent: vi.fn<(...args: any[]) => Promise<Quote[]>>(),
+    random: vi.fn<(...args: any[]) => Promise<Quote[]>>(),
+    close: vi.fn<() => Promise<void>>(),
 });
 
 const createInteraction = (subcommand: string, values: Record<string, any> = {}, overrides: Record<string, any> = {}) =>
@@ -45,15 +45,15 @@ const createInteraction = (subcommand: string, values: Record<string, any> = {},
         channelId: 'channel-1',
         user: { id: 'submitter-1' },
         options: {
-            getSubcommand: jest.fn(() => subcommand),
-            getString: jest.fn((name: string) => values[name] ?? null),
-            getInteger: jest.fn((name: string) => values[name] ?? null),
-            getBoolean: jest.fn((name: string) => values[name] ?? null),
+            getSubcommand: vi.fn(() => subcommand),
+            getString: vi.fn((name: string) => values[name] ?? null),
+            getInteger: vi.fn((name: string) => values[name] ?? null),
+            getBoolean: vi.fn((name: string) => values[name] ?? null),
         },
         ...overrides,
     }) as unknown as ChatInputCommandInteraction;
 
-const fakeClient = { user: { displayAvatarURL: jest.fn(() => 'http://example.com/avatar.png') } } as any;
+const fakeClient = { user: { displayAvatarURL: vi.fn(() => 'http://example.com/avatar.png') } } as any;
 
 const embedJson = (result: any) => result.embeds[0].toJSON();
 
@@ -62,7 +62,7 @@ describe('quote master command', () => {
     let command: ReturnType<typeof createQuoteCommand>;
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         service = createService();
         command = createQuoteCommand(service as any);
     });
@@ -210,7 +210,7 @@ describe('quote master command', () => {
         const createMessage = (reference: any): Message =>
             ({
                 author: { id: 'submitter-1' },
-                fetchReference: jest.fn<() => Promise<any>>().mockResolvedValue(reference),
+                fetchReference: vi.fn<() => Promise<any>>().mockResolvedValue(reference),
             }) as unknown as Message;
 
         it('returns a hint when the replied-to message has no content', async () => {
@@ -256,7 +256,7 @@ describe('quote master command', () => {
         it('forwards fetchReference errors to buildUnknownError', async () => {
             const err = new Error('cannot fetch');
             const message = createMessage(null);
-            (message.fetchReference as jest.Mock<any>).mockRejectedValueOnce(err);
+            (message.fetchReference as Mock<any>).mockRejectedValueOnce(err);
 
             const result = await command.executeReply(message, fakeClient);
 
