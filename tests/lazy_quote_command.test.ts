@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach, type Mock } from 'vitest';
 import type { ChatInputCommandInteraction } from 'discord.js';
-import type { Quote } from '../src/providers/quote_provider.js';
+import type { Quote } from '../src/providers/types.js';
 
 vi.doMock('@pookiesoft/bongbot-core', () => ({
     buildError: vi.fn(async (_i: any, error: any) => ({ isError: true, content: error.message })),

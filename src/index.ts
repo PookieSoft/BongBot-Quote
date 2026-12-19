@@ -12,4 +12,4 @@ export type { QuoteRequest, QuoteOperations } from './services/quote_service.js'
 export { SqliteQuoteProvider } from './providers/sqlite_quote_provider.js';
 export { openSqliteDatabase } from './providers/open_sqlite_database.js';
 export { QuoteStorageError, QuoteValidationError } from './providers/quote_errors.js';
-export type { Quote, CreateQuoteInput, QuoteQuery, QuoteProvider } from './providers/quote_provider.js';
+export type { Quote, CreateQuoteInput, QuoteQuery, QuoteProvider } from './providers/types.js';

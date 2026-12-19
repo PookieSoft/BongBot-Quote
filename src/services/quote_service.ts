@@ -1,5 +1,5 @@
 import { QuoteValidationError } from '../providers/quote_errors.js';
-import type { CreateQuoteInput, Quote, QuoteProvider, QuoteQuery } from '../providers/quote_provider.js';
+import type { CreateQuoteInput, Quote, QuoteProvider, QuoteQuery } from '../providers/types.js';
 
 export const GET_LIMIT = 10;
 /** a quote renders as an embed field name (max 256 chars) wrapped in `*"..."*` */

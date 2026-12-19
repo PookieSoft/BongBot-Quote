@@ -1,6 +1,6 @@
 import { EmbedBuilder, Colors } from 'discord.js';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
-import type { Quote } from '../../../providers/quote_provider.js';
+import type { Quote } from '../../../providers/types.js';
 
 export default class QuoteBuilder {
     private embed: EmbedBuilder;

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { QuoteStorageError } from './quote_errors.js';
-import type { SqliteDatabase } from './sqlite_database.js';
+import type { SqliteDatabase } from './types.js';
 
 /**
  * Open (creating if needed) a SQLite database with the runtime's built-in driver:

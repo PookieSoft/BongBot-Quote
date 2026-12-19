@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach, type Mock } from 'vitest';
 import { InteractionContextType } from 'discord.js';
 import type { ChatInputCommandInteraction, Message } from 'discord.js';
-import type { Quote } from '../../../src/providers/quote_provider.js';
+import type { Quote } from '../../../src/providers/types.js';
 
 const mockBuildError = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
     isError: true,
@@ -129,7 +129,7 @@ describe('quote master command', () => {
             ['random', 'Random Quote'],
         ] as const)('routes %s to the service with the request options', async (subcommand, title) => {
             service[subcommand].mockResolvedValueOnce([makeQuote('q', 'a')]);
-            const interaction = createInteraction(subcommand, { amount: 3, 'current_server_only': false });
+            const interaction = createInteraction(subcommand, { amount: 3, current_server_only: false });
 
             const result = await command.execute(interaction, fakeClient);
 

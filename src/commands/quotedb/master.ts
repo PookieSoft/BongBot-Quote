@@ -5,7 +5,7 @@ import { GET_LIMIT } from '../../services/quote_service.js';
 import type { SlashCommandSubcommandBuilder, ChatInputCommandInteraction, Message } from 'discord.js';
 import type { ExtendedClient } from '@pookiesoft/bongbot-core';
 import type { QuoteOperations } from '../../services/quote_service.js';
-import type { Quote } from '../../providers/quote_provider.js';
+import type { Quote } from '../../providers/types.js';
 
 const EMPTY_REPLY_MESSAGE = "The message you replied to is empty or I can't access it.";
 

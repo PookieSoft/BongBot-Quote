@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { QuoteService, GET_LIMIT, MAX_TEXT_LENGTH, MAX_AUTHOR_LENGTH } from '../../src/services/quote_service.js';
 import { QuoteValidationError } from '../../src/providers/quote_errors.js';
-import type { Quote, QuoteProvider } from '../../src/providers/quote_provider.js';
+import type { Quote, QuoteProvider } from '../../src/providers/types.js';
 
 const storedQuote: Quote = {
     id: 'id-1',

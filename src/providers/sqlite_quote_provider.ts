@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { QuoteStorageError } from './quote_errors.js';
-import type { CreateQuoteInput, Quote, QuoteProvider, QuoteQuery } from './quote_provider.js';
-import type { SqliteDatabase, SqliteValue } from './sqlite_database.js';
+import type { CreateQuoteInput, Quote, QuoteProvider, QuoteQuery, SqliteDatabase, SqliteValue } from './types.js';
 
 /** ordered schema migrations; index + 1 is the schema version (PRAGMA user_version) */
 const MIGRATIONS: string[] = [
