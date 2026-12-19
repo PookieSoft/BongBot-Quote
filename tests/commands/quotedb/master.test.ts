@@ -1,5 +1,7 @@
 import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { InteractionContextType } from 'discord.js';
 import type { ChatInputCommandInteraction, Message } from 'discord.js';
+import type { Quote } from '../../../src/providers/quote_provider.js';
 
 const mockBuildError = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
     isError: true,
@@ -9,211 +11,185 @@ const mockBuildUnknownError = jest.fn<(...args: any[]) => Promise<any>>().mockRe
     isError: true,
     content: 'mocked unknown error',
 });
-const mockCallerCtor = jest.fn();
 
 jest.unstable_mockModule('@pookiesoft/bongbot-core', () => ({
-    Caller: mockCallerCtor,
     buildError: mockBuildError,
     buildUnknownError: mockBuildUnknownError,
 }));
 
-const mockCreateQuote = jest.fn<(...args: any[]) => Promise<any>>();
-const mockGetQuotes = jest.fn<(...args: any[]) => Promise<any>>();
+const { createQuoteCommand } = await import('../../../src/commands/quotedb/master.js');
 
-jest.unstable_mockModule('../../../src/commands/quotedb/shared/quotedb_api.js', () => ({
-    QuoteDBAPI: jest.fn().mockImplementation(() => ({
-        createQuote: mockCreateQuote,
-        getQuotes: mockGetQuotes,
-    })),
-}));
+const makeQuote = (text: string, author: string): Quote => ({
+    id: `id-${text}`,
+    text,
+    author,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    serverId: 'server-a',
+    channelId: null,
+    sourceMessageId: null,
+    authorUserId: null,
+    submittedByUserId: null,
+});
 
-const { default: quoteCommand } = await import('../../../src/commands/quotedb/master.js');
-const { QuoteDBAPI } = await import('../../../src/commands/quotedb/shared/quotedb_api.js');
+const createService = () => ({
+    create: jest.fn<(...args: any[]) => Promise<Quote>>(),
+    recent: jest.fn<(...args: any[]) => Promise<Quote[]>>(),
+    random: jest.fn<(...args: any[]) => Promise<Quote[]>>(),
+    close: jest.fn<() => Promise<void>>(),
+});
 
-const createInteraction = (overrides: Partial<any> = {}) =>
+const createInteraction = (subcommand: string, values: Record<string, any> = {}, overrides: Record<string, any> = {}) =>
     ({
+        commandName: 'quote',
+        guildId: 'server-a',
+        channelId: 'channel-1',
+        user: { id: 'submitter-1' },
         options: {
-            getSubcommand: jest.fn(),
-            getString: jest.fn(),
-            getInteger: jest.fn(),
+            getSubcommand: jest.fn(() => subcommand),
+            getString: jest.fn((name: string) => values[name] ?? null),
+            getInteger: jest.fn((name: string) => values[name] ?? null),
+            getBoolean: jest.fn((name: string) => values[name] ?? null),
         },
         ...overrides,
     }) as unknown as ChatInputCommandInteraction;
 
-const fakeClient = { user: { displayAvatarURL: jest.fn() } } as any;
+const fakeClient = { user: { displayAvatarURL: jest.fn(() => 'http://example.com/avatar.png') } } as any;
+
+const embedJson = (result: any) => result.embeds[0].toJSON();
 
 describe('quote master command', () => {
+    let service: ReturnType<typeof createService>;
+    let command: ReturnType<typeof createQuoteCommand>;
+
     beforeEach(() => {
         jest.clearAllMocks();
+        service = createService();
+        command = createQuoteCommand(service as any);
     });
 
     describe('command structure', () => {
-        it('exports a command object', () => {
-            expect(quoteCommand).toBeDefined();
-            expect(typeof quoteCommand).toBe('object');
+        it('has a SlashCommandBuilder named "quote" describing quotes', () => {
+            expect(command.data.name).toBe('quote');
+            expect(command.data.description).toBe('Create and retrieve quotes');
         });
 
-        it('has a SlashCommandBuilder data property named "quote"', () => {
-            expect(quoteCommand.data).toBeDefined();
-            expect(quoteCommand.data.name).toBe('quote');
-            expect(quoteCommand.data.description).toBeTruthy();
+        it('is only available inside servers', () => {
+            expect(command.data.toJSON().contexts).toEqual([InteractionContextType.Guild]);
         });
 
         it('has execute and executeReply methods', () => {
-            expect(quoteCommand.execute).toBeInstanceOf(Function);
-            expect(quoteCommand.executeReply).toBeInstanceOf(Function);
+            expect(command.execute).toBeInstanceOf(Function);
+            expect(command.executeReply).toBeInstanceOf(Function);
         });
 
         it('has 3 subcommands: create, recent, random', () => {
-            const json = quoteCommand.data.toJSON();
-            expect(json.options).toBeDefined();
-            const names = json.options!.map((o: any) => o.name);
-            expect(names).toEqual(expect.arrayContaining(['create', 'recent', 'random']));
-            expect(json.options!.length).toBe(3);
+            const names = command.data.toJSON().options!.map((o: any) => o.name);
+            expect(names).toEqual(['create', 'recent', 'random']);
         });
 
         it('create subcommand has required quote and author string options', () => {
-            const json = quoteCommand.data.toJSON();
-            const create = json.options!.find((o: any) => o.name === 'create')!;
-            expect('options' in create).toBe(true);
-            const opts = (create as any).options;
-            const quoteOpt = opts.find((o: any) => o.name === 'quote');
-            const authorOpt = opts.find((o: any) => o.name === 'author');
-            expect(quoteOpt.required).toBe(true);
-            expect(authorOpt.required).toBe(true);
+            const create = command.data.toJSON().options!.find((o: any) => o.name === 'create') as any;
+            expect(create.options.find((o: any) => o.name === 'quote').required).toBe(true);
+            expect(create.options.find((o: any) => o.name === 'author').required).toBe(true);
         });
 
-        it('recent subcommand has an optional integer amount option', () => {
-            const json = quoteCommand.data.toJSON();
-            const recent = json.options!.find((o: any) => o.name === 'recent')! as any;
-            const amount = recent.options.find((o: any) => o.name === 'amount');
-            expect(amount.required).toBe(false);
+        it.each(['recent', 'random'])('%s has optional amount and current-server-only options', (name) => {
+            const sub = command.data.toJSON().options!.find((o: any) => o.name === name) as any;
+            const names = sub.options.map((o: any) => o.name);
+            expect(names).toEqual(['amount', 'current-server-only']);
+            expect(sub.options.every((o: any) => !o.required)).toBe(true);
         });
 
-        it('random subcommand has an optional integer amount option', () => {
-            const json = quoteCommand.data.toJSON();
-            const random = json.options!.find((o: any) => o.name === 'random')! as any;
-            const amount = random.options.find((o: any) => o.name === 'amount');
-            expect(amount.required).toBe(false);
-        });
-
-        it('has a fullDesc with description and options', () => {
-            expect(quoteCommand.fullDesc).toBeDefined();
-            expect(quoteCommand.fullDesc.description).toBeTruthy();
-            expect(quoteCommand.fullDesc.options).toHaveLength(3);
+        it('has a fullDesc without references to other services', () => {
+            expect(command.fullDesc.description).toBe('Create and retrieve quotes!');
+            expect(command.fullDesc.options.map((o) => o.name)).toEqual(['create', 'recent', 'random']);
         });
     });
 
     describe('execute', () => {
-        it('routes the create subcommand to QuoteDBAPI.createQuote with the option values', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('create');
-            (interaction.options.getString as jest.Mock).mockImplementation((name: string) =>
-                name === 'quote' ? 'a quote' : 'an author'
-            );
-            mockCreateQuote.mockResolvedValueOnce({ embeds: ['created'] });
+        it('creates a quote with the server, channel and submitter, and renders it', async () => {
+            service.create.mockResolvedValueOnce(makeQuote('a quote', 'an author'));
+            const interaction = createInteraction('create', { quote: 'a quote', author: 'an author' });
 
-            const result = await quoteCommand.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, fakeClient);
 
-            expect(QuoteDBAPI).toHaveBeenCalledTimes(1);
-            expect(mockCreateQuote).toHaveBeenCalledWith({ quote: 'a quote', author: 'an author' }, fakeClient);
-            expect(result).toEqual({ embeds: ['created'] });
+            expect(service.create).toHaveBeenCalledWith({
+                text: 'a quote',
+                author: 'an author',
+                serverId: 'server-a',
+                channelId: 'channel-1',
+                submittedByUserId: 'submitter-1',
+            });
+            expect(embedJson(result).title).toBe('📜 New Quote Created');
+            expect(embedJson(result).fields).toEqual([{ name: '*"a quote"*', value: '🪶 - an author', inline: false }]);
         });
 
-        it('routes the recent subcommand to QuoteDBAPI.getQuotes with the search route', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('recent');
-            (interaction.options.getInteger as jest.Mock).mockReturnValue(5);
-            mockGetQuotes.mockResolvedValueOnce({ embeds: ['recent'] });
+        it.each([
+            ['recent', 'Recent Quote'],
+            ['random', 'Random Quote'],
+        ] as const)('routes %s to the service with the request options', async (subcommand, title) => {
+            service[subcommand].mockResolvedValueOnce([makeQuote('q', 'a')]);
+            const interaction = createInteraction(subcommand, { amount: 3, 'current-server-only': false });
 
-            const result = await quoteCommand.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, fakeClient);
 
-            expect(mockGetQuotes).toHaveBeenCalledWith(fakeClient, interaction, 5, 'search');
-            expect(result).toEqual({ embeds: ['recent'] });
+            expect(service[subcommand]).toHaveBeenCalledWith({
+                serverId: 'server-a',
+                amount: 3,
+                currentServerOnly: false,
+            });
+            expect(embedJson(result).title).toBe(`📜 ${title}`);
         });
 
-        it('routes the random subcommand to QuoteDBAPI.getQuotes with the random route', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('random');
-            (interaction.options.getInteger as jest.Mock).mockReturnValue(2);
-            mockGetQuotes.mockResolvedValueOnce({ embeds: ['random'] });
+        it('passes unset options through as null so the service applies defaults', async () => {
+            service.recent.mockResolvedValueOnce([makeQuote('q', 'a')]);
 
-            const result = await quoteCommand.execute(interaction, fakeClient);
+            await command.execute(createInteraction('recent'), fakeClient);
 
-            expect(mockGetQuotes).toHaveBeenCalledWith(fakeClient, interaction, 2, 'random');
-            expect(result).toEqual({ embeds: ['random'] });
+            expect(service.recent).toHaveBeenCalledWith({
+                serverId: 'server-a',
+                amount: null,
+                currentServerOnly: null,
+            });
         });
 
-        it('defaults the amount to 1 when not provided', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('recent');
-            (interaction.options.getInteger as jest.Mock).mockReturnValue(null);
-            mockGetQuotes.mockResolvedValueOnce({ embeds: [] });
+        it.each([
+            ['recent', 'Recent Quotes'],
+            ['random', 'Random Quotes'],
+        ] as const)('pluralises the %s title for multiple quotes', async (subcommand, title) => {
+            service[subcommand].mockResolvedValueOnce([makeQuote('q1', 'a1'), makeQuote('q2', 'a2')]);
 
-            await quoteCommand.execute(interaction, fakeClient);
+            const result = await command.execute(createInteraction(subcommand), fakeClient);
 
-            expect(mockGetQuotes).toHaveBeenCalledWith(fakeClient, interaction, 1, 'search');
+            expect(embedJson(result).title).toBe(`📜 ${title}`);
+            expect(embedJson(result).fields).toHaveLength(2);
         });
 
-        it('returns a buildError when amount is below 1', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('recent');
-            (interaction.options.getInteger as jest.Mock).mockReturnValue(0);
+        it('returns a "No quotes found." error when nothing matches', async () => {
+            service.random.mockResolvedValueOnce([]);
+            const interaction = createInteraction('random');
 
-            const result = await quoteCommand.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, fakeClient);
 
             expect(mockBuildError).toHaveBeenCalledWith(
                 interaction,
-                expect.objectContaining({ message: 'Amount must be between 1 and 10' })
+                expect.objectContaining({ message: 'No quotes found.' })
             );
-            expect(mockGetQuotes).not.toHaveBeenCalled();
             expect(result).toEqual({ isError: true, content: 'mocked build error' });
         });
 
-        it('returns a buildError when amount is above 10', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('random');
-            (interaction.options.getInteger as jest.Mock).mockReturnValue(11);
-
-            await quoteCommand.execute(interaction, fakeClient);
-
-            expect(mockBuildError).toHaveBeenCalledWith(
-                interaction,
-                expect.objectContaining({ message: 'Amount must be between 1 and 10' })
-            );
-            expect(mockGetQuotes).not.toHaveBeenCalled();
-        });
-
-        it('accepts amount = 10 (the boundary)', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('recent');
-            (interaction.options.getInteger as jest.Mock).mockReturnValue(10);
-            mockGetQuotes.mockResolvedValueOnce({ embeds: [] });
-
-            await quoteCommand.execute(interaction, fakeClient);
-
-            expect(mockGetQuotes).toHaveBeenCalledWith(fakeClient, interaction, 10, 'search');
-        });
-
         it('returns an unknown subcommand response for an unrecognised subcommand', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('mystery');
-
-            const result = await quoteCommand.execute(interaction, fakeClient);
+            const result = await command.execute(createInteraction('mystery'), fakeClient);
 
             expect(result).toEqual({ content: 'Unknown subcommand', ephemeral: true });
-            expect(mockGetQuotes).not.toHaveBeenCalled();
-            expect(mockCreateQuote).not.toHaveBeenCalled();
         });
 
-        it('catches errors from the API and forwards them to buildError', async () => {
-            const interaction = createInteraction();
-            (interaction.options.getSubcommand as jest.Mock).mockReturnValue('create');
-            (interaction.options.getString as jest.Mock).mockReturnValue('val');
-            const err = new Error('api fail');
-            mockCreateQuote.mockRejectedValueOnce(err);
+        it('forwards service errors to buildError', async () => {
+            const err = new Error('Amount must be between 1 and 10');
+            service.recent.mockRejectedValueOnce(err);
+            const interaction = createInteraction('recent', { amount: 11 });
 
-            const result = await quoteCommand.execute(interaction, fakeClient);
+            const result = await command.execute(interaction, fakeClient);
 
             expect(mockBuildError).toHaveBeenCalledWith(interaction, err);
             expect(result).toEqual({ isError: true, content: 'mocked build error' });
@@ -221,85 +197,80 @@ describe('quote master command', () => {
     });
 
     describe('executeReply', () => {
-        const createMessage = (overrides: Partial<any> = {}): Message =>
+        const repliedTo = (overrides: Record<string, any> = {}) => ({
+            id: 'source-msg',
+            guildId: 'server-a',
+            channelId: 'channel-1',
+            content: 'a wise quote',
+            member: { displayName: 'Nick' },
+            author: { id: 'author-1', username: 'fallback' },
+            ...overrides,
+        });
+
+        const createMessage = (reference: any): Message =>
             ({
-                fetchReference: jest.fn(),
-                ...overrides,
+                author: { id: 'submitter-1' },
+                fetchReference: jest.fn<() => Promise<any>>().mockResolvedValue(reference),
             }) as unknown as Message;
 
         it('returns a hint when the replied-to message has no content', async () => {
-            const message = createMessage();
-            (message.fetchReference as jest.Mock).mockResolvedValue({ content: '' });
-
-            const result = await quoteCommand.executeReply(message, fakeClient);
+            const result = await command.executeReply(createMessage(repliedTo({ content: '' })), fakeClient);
 
             expect(result).toBe("The message you replied to is empty or I can't access it.");
-            expect(mockCreateQuote).not.toHaveBeenCalled();
+            expect(service.create).not.toHaveBeenCalled();
         });
 
         it('returns a hint when fetchReference resolves to null', async () => {
-            const message = createMessage();
-            (message.fetchReference as jest.Mock).mockResolvedValue(null);
-
-            const result = await quoteCommand.executeReply(message, fakeClient);
+            const result = await command.executeReply(createMessage(null), fakeClient);
 
             expect(result).toBe("The message you replied to is empty or I can't access it.");
         });
 
-        it('uses the displayName when the replied-to author has a guild member', async () => {
-            const message = createMessage();
-            (message.fetchReference as jest.Mock).mockResolvedValue({
-                content: 'a wise quote',
-                member: { displayName: 'Nick' },
-                author: { username: 'fallback' },
+        it('stores the source message metadata and renders the created quote', async () => {
+            service.create.mockResolvedValueOnce(makeQuote('a wise quote', 'Nick'));
+
+            const result = await command.executeReply(createMessage(repliedTo()), fakeClient);
+
+            expect(service.create).toHaveBeenCalledWith({
+                text: 'a wise quote',
+                author: 'Nick',
+                serverId: 'server-a',
+                channelId: 'channel-1',
+                sourceMessageId: 'source-msg',
+                authorUserId: 'author-1',
+                submittedByUserId: 'submitter-1',
             });
-            mockCreateQuote.mockResolvedValueOnce({ embeds: ['created'] });
-
-            const result = await quoteCommand.executeReply(message, fakeClient);
-
-            expect(mockCreateQuote).toHaveBeenCalledWith({ quote: 'a wise quote', author: 'Nick' }, fakeClient);
-            expect(result).toEqual({ embeds: ['created'] });
+            expect(embedJson(result).title).toBe('📜 New Quote Created');
         });
 
-        it('falls back to the author username when no guild member is present', async () => {
-            const message = createMessage();
-            (message.fetchReference as jest.Mock).mockResolvedValue({
-                content: 'a quote',
-                member: null,
-                author: { username: 'someone' },
-            });
-            mockCreateQuote.mockResolvedValueOnce({ embeds: ['created'] });
+        it('falls back to the username without a guild member, and a null server outside guilds', async () => {
+            service.create.mockResolvedValueOnce(makeQuote('a quote', 'fallback'));
 
-            await quoteCommand.executeReply(message, fakeClient);
+            await command.executeReply(createMessage(repliedTo({ member: null, guildId: null })), fakeClient);
 
-            expect(mockCreateQuote).toHaveBeenCalledWith({ quote: 'a quote', author: 'someone' }, fakeClient);
+            expect(service.create).toHaveBeenCalledWith(
+                expect.objectContaining({ author: 'fallback', serverId: null })
+            );
         });
 
-        it('catches fetchReference errors and forwards them to buildUnknownError', async () => {
-            const message = createMessage();
+        it('forwards fetchReference errors to buildUnknownError', async () => {
             const err = new Error('cannot fetch');
-            (message.fetchReference as jest.Mock).mockRejectedValue(err);
+            const message = createMessage(null);
+            (message.fetchReference as jest.Mock<any>).mockRejectedValueOnce(err);
 
-            const result = await quoteCommand.executeReply(message, fakeClient);
+            const result = await command.executeReply(message, fakeClient);
 
             expect(mockBuildUnknownError).toHaveBeenCalledWith(err);
             expect(result).toEqual({ isError: true, content: 'mocked unknown error' });
         });
 
-        it('catches createQuote errors and forwards them to buildUnknownError', async () => {
-            const message = createMessage();
-            (message.fetchReference as jest.Mock).mockResolvedValue({
-                content: 'a quote',
-                member: { displayName: 'Nick' },
-                author: { username: 'someone' },
-            });
-            const err = new Error('post failed');
-            mockCreateQuote.mockRejectedValueOnce(err);
+        it('forwards service errors to buildUnknownError', async () => {
+            const err = new Error('Quote text cannot exceed 250 characters.');
+            service.create.mockRejectedValueOnce(err);
 
-            const result = await quoteCommand.executeReply(message, fakeClient);
+            await command.executeReply(createMessage(repliedTo()), fakeClient);
 
             expect(mockBuildUnknownError).toHaveBeenCalledWith(err);
-            expect(result).toEqual({ isError: true, content: 'mocked unknown error' });
         });
     });
 });

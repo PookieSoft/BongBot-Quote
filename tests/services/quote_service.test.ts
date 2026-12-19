@@ -68,8 +68,16 @@ describe('QuoteService', () => {
         });
 
         it.each([
-            ['text', { text: 'x'.repeat(MAX_TEXT_LENGTH + 1), author: 'Alice' }, `Quote text cannot exceed ${MAX_TEXT_LENGTH} characters.`],
-            ['author', { text: 'hello', author: 'y'.repeat(MAX_AUTHOR_LENGTH + 1) }, `Quote author cannot exceed ${MAX_AUTHOR_LENGTH} characters.`],
+            [
+                'text',
+                { text: 'x'.repeat(MAX_TEXT_LENGTH + 1), author: 'Alice' },
+                `Quote text cannot exceed ${MAX_TEXT_LENGTH} characters.`,
+            ],
+            [
+                'author',
+                { text: 'hello', author: 'y'.repeat(MAX_AUTHOR_LENGTH + 1) },
+                `Quote author cannot exceed ${MAX_AUTHOR_LENGTH} characters.`,
+            ],
         ])('rejects %s that is too long', async (_field, fields, message) => {
             await expect(service.create({ ...fields, serverId: null })).rejects.toThrow(
                 new QuoteValidationError(message)
