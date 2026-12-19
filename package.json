@@ -22,7 +22,9 @@
         "build:lib": "node esbuild.config.mjs && npx tsc --emitDeclarationOnly",
         "prepublishOnly": "npm run build:lib",
         "build-dev": "docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN -t bongbot-quote . && docker run --rm --env-file .env --volume ./logs:/app/logs --volume ./data:/app/data bongbot-quote",
-        "test": "vitest run --silent --passWithNoTests"
+        "test": "vitest run --silent --passWithNoTests",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
     },
     "peerDependencies": {
         "discord.js": "^14.26.3"

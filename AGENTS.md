@@ -93,6 +93,10 @@ npx vitest run -t "should return"
 
 # Watch mode
 npx vitest
+
+# Format all files with Prettier / check formatting without writing
+npm run format
+npm run format:check
 ```
 
 ### Entry Point and Bot Lifecycle
