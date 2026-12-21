@@ -11,9 +11,7 @@ RUN --mount=type=secret,id=NODE_AUTH_TOKEN \
     export NODE_AUTH_TOKEN=$(cat /run/secrets/NODE_AUTH_TOKEN) && bun install --ignore-scripts
 
 RUN mkdir -p /app/logs /app/data
-# Marking better-sqlite3 as external to avoid bundling it, since it has native bindings that may not work correctly when bundled.
-# As we are using the bun runtime, this package is not needed and can be ignored.
-RUN bun build src/standalone.ts --outdir dist --minify --target bun --sourcemap --external better-sqlite3
+RUN bun build src/standalone.ts --outdir dist --minify --target bun --sourcemap
 
 FROM oven/bun:1-distroless AS release
 

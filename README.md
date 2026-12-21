@@ -111,10 +111,10 @@ The package is on GitHub Packages. Add this `.npmrc` to your bot, and set `NODE_
 ```
 
 ```bash
-npm install @pookiesoft/bongbot-quote discord.js@14 better-sqlite3
+npm install @pookiesoft/bongbot-quote discord.js@14
 ```
 
-`discord.js` 14 and `better-sqlite3` are peer dependencies, so your bot must install them itself.
+`discord.js` 14 is a peer dependency, so your bot must install it itself.
 
 **If your bot bundles the package with esbuild, mark `bun:sqlite` as external** (`external: ['bun:sqlite']`), or the build fails with `Could not resolve "bun:sqlite"`. That driver is only loaded under Bun.
 

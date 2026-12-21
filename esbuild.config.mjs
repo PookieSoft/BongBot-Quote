@@ -3,8 +3,7 @@ import { cpSync, existsSync, mkdirSync } from 'fs';
 
 /**
  * Library build for composite bots (npm run build:lib). The standalone bot is built with `bun build` instead.
- * bongbot-core is bundled; discord.js is a peer dependency and the SQLite drivers are runtime built-ins
- * (better-sqlite3 is only reached through bongbot-core's Node logger).
+ * bongbot-core is bundled; discord.js is a peer dependency and the SQLite drivers are runtime built-ins.
  */
 const LIB_BUILD_OPTIONS = {
     entryPoints: ['src/index.ts'],
@@ -13,7 +12,7 @@ const LIB_BUILD_OPTIONS = {
     target: 'esnext',
     format: 'esm',
     outdir: 'dist',
-    external: ['node:*', 'bun:sqlite', 'discord.js', 'better-sqlite3'],
+    external: ['node:*', 'bun:sqlite', 'discord.js'],
     minify: false,
     sourcemap: true,
     keepNames: true,

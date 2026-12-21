@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +34,12 @@ describe('esbuild.config.mjs (library bundle)', () => {
         expect(result.stderr).not.toContain('Dynamic require');
         expect(result.status).toBe(0);
         expect(result.stdout.trim()).toBe('object');
+    });
+
+    it('builds dist/index.js without importing better-sqlite3', () => {
+        const bundle = readFileSync(fileURLToPath(BUNDLE_URL), 'utf8');
+
+        expect(bundle).not.toContain('better-sqlite3');
     });
 });
 
