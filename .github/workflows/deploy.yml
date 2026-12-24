@@ -8,6 +8,8 @@ name: Create Release and Deploy BongBot
 on:
     push:
         branches: [main]
+    # Lets the Dependabot auto-merge job start a release: its GITHUB_TOKEN merge does not fire `push`.
+    workflow_dispatch:
 
 # Permissions must be granted at the caller level — the reusable workflow can
 # only request a subset of what's granted here. The publish job needs
