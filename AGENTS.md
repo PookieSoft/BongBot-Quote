@@ -29,7 +29,6 @@ The rules in this file are specific to this project and take precedence over the
         - `quotedb/shared/` - Shared command helpers (`quote_builder.ts`)
     - `services/` - Business logic and validation (`quote_service.ts`)
     - `providers/` - Storage: provider contract and types (`types.ts`), SQLite implementation, database opening and errors
-    - `types/` - Ambient declarations for untyped modules (`bun_sqlite.d.ts`)
 - `tests/` - Test files, mirroring the `src/` layout
 - `data/` - SQLite `.db` files (in `.gitignore`, never commit)
 
@@ -41,6 +40,7 @@ The following are imported from `@pookiesoft/bongbot-core` and should NOT be dup
 - `buildError`, `buildUnknownError` - Standardized error response formatting
 - `EMBED_BUILDER` - Discord embed construction utilities
 - `LOGGER` - Logging service (DefaultLogger, BunLogger + FileLogger)
+- `openSqliteDatabase` and the `SqliteDatabase` types - SQLite access under Node and Bun (`src/providers/open_sqlite_database.ts` wraps it to throw `QuoteStorageError`)
 - `generateCard` - GitHub info card embed generator
 - `validateRequiredConfig` - Config validation utility
 - `ExtendedClient`, `Logger` - TypeScript interfaces
@@ -135,7 +135,6 @@ Complex features use a master command with subcommands. See `src/commands/quoted
 
 Tests use **Vitest** (not Jest; the project migrated away from Jest). Configuration lives in `vitest.config.ts`; there is no global setup file.
 
-- `tests/mocks/bun_sqlite.ts`: Stand-in for `bun:sqlite`, aliased in only when tests run under Node
 - No test currently makes HTTP requests. If one is needed, mock it locally in that test (e.g. add MSW as a dev dependency and create a server in the test file)
 
 Vitest conventions:

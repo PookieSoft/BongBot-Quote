@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SqliteQuoteProvider } from '../../src/providers/sqlite_quote_provider.js';
 import { QuoteStorageError } from '../../src/providers/quote_errors.js';
-import type { SqliteDatabase } from '../../src/providers/types.js';
+import type { SqliteDatabase } from '@pookiesoft/bongbot-core';
 
 const BASE_TIME = Date.parse('2026-01-01T00:00:00.000Z');
 
