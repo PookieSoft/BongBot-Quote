@@ -5,7 +5,8 @@ import path from 'node:path';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import type { Quote } from '../src/providers/types.js';
 
-vi.doMock('@pookiesoft/bongbot-core', () => ({
+vi.doMock('@pookiesoft/bongbot-core', async (importOriginal) => ({
+    openSqliteDatabase: (await importOriginal<typeof import('@pookiesoft/bongbot-core')>()).openSqliteDatabase,
     buildError: vi.fn(async (_i: any, error: any) => ({ isError: true, content: error.message })),
     buildUnknownError: vi.fn(async (error: any) => ({ isError: true, content: error.message })),
 }));

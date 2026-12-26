@@ -41,6 +41,12 @@ describe('esbuild.config.mjs (library bundle)', () => {
 
         expect(bundle).not.toContain('better-sqlite3');
     });
+
+    it('builds dist/index.js without bun:sqlite, so host bots need not mark it as external', () => {
+        const bundle = readFileSync(fileURLToPath(BUNDLE_URL), 'utf8');
+
+        expect(bundle).not.toContain('bun:sqlite');
+    });
 });
 
 function isInstalled(runtime: string): boolean {

@@ -41,18 +41,3 @@ export interface QuoteQuery {
     /** omitted means global retrieval; supplied requires an exact match */
     serverId?: string;
 }
-
-/** the subset of bun:sqlite / node:sqlite the SQLite provider relies on */
-export interface SqliteDatabase {
-    exec(sql: string): void;
-    prepare(sql: string): SqliteStatement;
-    close(): void;
-}
-
-interface SqliteStatement {
-    run(...params: SqliteValue[]): unknown;
-    get(...params: SqliteValue[]): unknown;
-    all(...params: SqliteValue[]): unknown[];
-}
-
-export type SqliteValue = string | number | null;

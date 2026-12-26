@@ -99,7 +99,7 @@ sudo systemctl start bongbot-quote
 
 ## Use in Your Own Bot
 
-Any discord.js bot can run `/quote` alongside its own commands. It needs Node 24 or later, or Bun. You only import `@pookiesoft/bongbot-quote`: the BongBot code it uses is bundled into the package.
+Any discord.js bot can run `/quote` alongside its own commands. It needs Node 24 or later, or Bun 1.4 or later. You only import `@pookiesoft/bongbot-quote`: the BongBot code it uses is bundled into the package.
 
 ### 1. Install the Package
 
@@ -115,8 +115,6 @@ npm install @pookiesoft/bongbot-quote discord.js@14
 ```
 
 `discord.js` 14 is a peer dependency, so your bot must install it itself.
-
-**If your bot bundles the package with esbuild, mark `bun:sqlite` as external** (`external: ['bun:sqlite']`), or the build fails with `Could not resolve "bun:sqlite"`. That driver is only loaded under Bun.
 
 ### 2. Register the Command with Discord
 
@@ -200,7 +198,7 @@ process.on('SIGTERM', async () => {
 });
 ```
 
-The SQLite driver is picked at runtime: `bun:sqlite` under Bun, `node:sqlite` under Node (>= 24). No native add-ons are needed for quote storage.
+Quotes are stored with `node:sqlite`, which is built into Node and Bun, so you do not need a native add-on.
 
 ### 6. Keep the Database on a Volume
 
