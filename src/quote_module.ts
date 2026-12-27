@@ -15,14 +15,9 @@ export async function createQuoteModule({
 }: QuoteModuleOptions = {}): Promise<QuoteModule> {
     const provider = new SqliteQuoteProvider(await openSqliteDatabase(databasePath));
     const service = new QuoteService(provider);
-    onShutdown('the quotes database', () => service.close());
-    return {
-        command: createQuoteCommand(service),
-        service,
-        close() {
-            return service.close();
-        },
-    };
+    const close = () => service.close();
+    onShutdown('the quotes database', close);
+    return { command: createQuoteCommand(service), service, close };
 }
 
 /**
