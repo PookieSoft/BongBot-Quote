@@ -101,7 +101,7 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
-    "@pookiesoft/bongbot-core": ["@pookiesoft/bongbot-core@2.0.2", "https://npm.pkg.github.com/download/@pookiesoft/bongbot-core/2.0.2/1d14cc8c2906a4e65204481d2ee2227ad49dc3fd", { "dependencies": { "ipaddr.js": "^2.5.0" }, "peerDependencies": { "discord.js": "^14.26.4" }, "hasInstallScript": true }, "sha512-jFLxROhRbUOYAoXVrFrOjlsLR7TNeKuL151kNHhREwxDVRkWGiPXWK3xZQiQgfzrvPge5VQBJYIPSY4qChWxgg=="],
+    "@pookiesoft/bongbot-core": ["@pookiesoft/bongbot-core@2.0.2", "https://npm.pkg.github.com/download/@pookiesoft/bongbot-core/2.0.2/1d14cc8c2906a4e65204481d2ee2227ad49dc3fd", { "dependencies": { "ipaddr.js": "^2.5.0" }, "peerDependencies": { "discord.js": "^14.26.4" } }, "sha512-jFLxROhRbUOYAoXVrFrOjlsLR7TNeKuL151kNHhREwxDVRkWGiPXWK3xZQiQgfzrvPge5VQBJYIPSY4qChWxgg=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 
@@ -217,7 +217,7 @@
 
     "discord-api-types": ["discord-api-types@0.38.65", "", {}, "sha512-v6R2dR7/PW0+lItDQJcgQA/40pxPXJ/ofLiqjEEYBK8SsrMxQA5Fis26G8H/2iDgpCzYYwJk1QOp45U2VM2ZYQ=="],
 
-    "discord.js": ["discord.js@14.28.1", "", { "dependencies": { "@discordjs/builders": "^1.15.0", "@discordjs/collection": "1.5.3", "@discordjs/formatters": "^0.6.2", "@discordjs/rest": "^2.6.3", "@discordjs/util": "^1.2.0", "@discordjs/ws": "^1.2.3", "@sapphire/snowflake": "3.5.5", "discord-api-types": "^0.38.50", "fast-deep-equal": "3.1.3", "lodash.snakecase": "4.1.1", "magic-bytes.js": "^1.13.0", "tslib": "^2.6.3", "undici": "^6.27.0" } }, "sha512-Je5OcqgurnIUQK4vR+gQnmzOf/lNQsD6d/UkV8ZOj+bFa5zJXPyiGXlbywp2EagwshVT18y7YNQNSRd3FjYkDw=="],
+    "discord.js": ["discord.js@14.29.0", "", { "dependencies": { "@discordjs/builders": "^1.16.0", "@discordjs/collection": "1.5.3", "@discordjs/formatters": "^0.6.2", "@discordjs/rest": "^2.6.3", "@discordjs/util": "^1.2.0", "@discordjs/ws": "^1.2.3", "@sapphire/snowflake": "3.5.5", "discord-api-types": "^0.38.64", "fast-deep-equal": "3.1.3", "lodash.snakecase": "4.1.1", "magic-bytes.js": "^1.13.0", "tslib": "^2.6.3", "undici": "^6.27.0" } }, "sha512-zx4AikaeHwGD5wePz4h7GO9cZ4mztuolSxkTurwbTkJPcVNeTj65na/oYE8SVskGHspi4ryvQeQq/HAkXw24PA=="],
 
     "es-module-lexer": ["es-module-lexer@2.3.2", "", {}, "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw=="],
 
