@@ -197,7 +197,18 @@ Either way, the database closes by itself when the process receives `SIGINT` or 
 
 Quotes are stored with `node:sqlite`, which is built into Node and Bun, so you do not need a native add-on.
 
-### 6. Keep the Database on a Volume
+### 6. Choose the Error Images (Optional)
+
+Error messages attach a random picture. **You can skip this step:** the package comes with its own, and uses them without any setup.
+
+It is different if you bundle your bot into one file. The pictures then come from a `responses` folder beside that file, and errors are sent without one if the folder is missing. Fill it with your own pictures, or copy the package's:
+
+```bash
+mkdir -p dist/responses
+cp -r node_modules/@pookiesoft/bongbot-quote/dist/responses/. dist/responses/
+```
+
+### 7. Keep the Database on a Volume
 
 Quotes are stored in a SQLite file inside your bot, at `QUOTE_DATABASE_PATH`. A relative path is resolved from the bot's working directory.
 
