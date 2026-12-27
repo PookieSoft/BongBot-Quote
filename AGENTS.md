@@ -115,8 +115,9 @@ npm run format:check
 
 1. Creates the quote module (`createQuoteModule`), which opens the SQLite database once
 2. Calls the BongBot Core startup handler (`basicStart`) with the quote command
-3. Closes quote storage on `SIGINT`/`SIGTERM`
-4. Adds a message handler so replying to a message and mentioning the bot creates a quote
+3. Adds a message handler so replying to a message and mentioning the bot creates a quote
+
+On `SIGINT` or `SIGTERM`, Core runs the registered cleanup, disconnects and exits. `createQuoteModule` registers its own cleanup with Core's `onShutdown`, so a host bot does not have to close it.
 
 `src/index.ts` is the package entry for composite bots. It exports `quotedb`, a command that opens storage on first use, plus the module, service, provider and types for bots that manage the database themselves.
 

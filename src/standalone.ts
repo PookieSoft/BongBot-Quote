@@ -5,13 +5,6 @@ import type { Message, MessageReplyOptions } from 'discord.js';
 
 const quotes = await createQuoteModule();
 const bot = await basicStart('PookieSoft', 'BongBot-Quote', buildCommands(quotes.command));
-/** release quote storage before exiting */
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.once(signal, async () => {
-        await quotes.close();
-        process.exit(0);
-    });
-}
 /** respond to messages pinging the bot. */
 bot.on('messageCreate', async (message: Message) => {
     if (message!.author!.bot || !message!.mentions?.users!.has(bot.user!.id)) return;

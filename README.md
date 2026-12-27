@@ -182,25 +182,35 @@ client.on(Events.MessageCreate, async (message) => {
 
 If the replied-to message is empty or unreadable, `executeReply` returns a plain string, which `message.reply` also accepts.
 
-### 5. Choose the Database Path and Close on Shutdown
+### 5. Choose the Database Path (Optional)
 
-`quotedb` reads its path from `QUOTE_DATABASE_PATH`. To set the path in code, or to close storage on shutdown, use `createQuoteModule` instead:
+`quotedb` reads its path from `QUOTE_DATABASE_PATH`. To set the path in code, use `createQuoteModule` instead:
 
 ```ts
 import { createQuoteModule } from '@pookiesoft/bongbot-quote';
 
 const quotes = await createQuoteModule({ databasePath: './data/quotes.db' });
 // use quotes.command in place of quotedb: same data, execute and executeReply
-
-process.on('SIGTERM', async () => {
-    await quotes.close();
-    process.exit(0);
-});
 ```
+
+Either way, the database closes by itself when the process receives `SIGINT` or `SIGTERM`. Opening it adds a handler for both signals. If your bot has a handler of its own, it still decides when to exit. If it has none, the process exits once the database is closed.
 
 Quotes are stored with `node:sqlite`, which is built into Node and Bun, so you do not need a native add-on.
 
-### 6. Keep the Database on a Volume
+### 6. Choose the Error Images (Optional)
+
+Error messages attach a random picture. **You can skip this step:** the package comes with its own pictures.
+
+To use your own, put them in `dist/responses`, in the folder your bot runs from. They replace the package's pictures.
+
+If you bundle your bot into one file, the package's pictures are not in the bundle, and errors are sent without one. To keep them, copy them over:
+
+```bash
+mkdir -p dist/responses
+cp -r node_modules/@pookiesoft/bongbot-quote/dist/responses/. dist/responses/
+```
+
+### 7. Keep the Database on a Volume
 
 Quotes are stored in a SQLite file inside your bot, at `QUOTE_DATABASE_PATH`. A relative path is resolved from the bot's working directory.
 

@@ -6,7 +6,7 @@ import type { ChatInputCommandInteraction } from 'discord.js';
 import type { Quote } from '../src/providers/types.js';
 
 vi.doMock('@pookiesoft/bongbot-core', async (importOriginal) => ({
-    openSqliteDatabase: (await importOriginal<typeof import('@pookiesoft/bongbot-core')>()).openSqliteDatabase,
+    ...(await importOriginal<typeof import('@pookiesoft/bongbot-core')>()),
     buildError: vi.fn(async (_i: any, error: any) => ({ isError: true, content: error.message })),
     buildUnknownError: vi.fn(async (error: any) => ({ isError: true, content: error.message })),
 }));
@@ -105,6 +105,16 @@ describe('createQuoteModule', () => {
         const quotes = await createQuoteModule({ databasePath: path.join(tempDir, 'quotes.db') });
         await quotes.close();
         await expect(quotes.close()).resolves.toBeUndefined();
+    });
+
+    it('closes itself when the process is told to stop', async () => {
+        const exit = vi.spyOn(process, 'exit').mockReturnValue(undefined as never);
+        const quotes = await createQuoteModule({ databasePath: path.join(tempDir, 'quotes.db') });
+
+        process.emit('SIGTERM', 'SIGTERM');
+
+        await expect(quotes.service.recent({ serverId: 'server-a' })).rejects.toThrow('Quote storage is closed.');
+        await vi.waitFor(() => expect(exit).toHaveBeenCalled());
     });
 });
 
