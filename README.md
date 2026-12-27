@@ -182,21 +182,18 @@ client.on(Events.MessageCreate, async (message) => {
 
 If the replied-to message is empty or unreadable, `executeReply` returns a plain string, which `message.reply` also accepts.
 
-### 5. Choose the Database Path and Close on Shutdown
+### 5. Choose the Database Path (Optional)
 
-`quotedb` reads its path from `QUOTE_DATABASE_PATH`. To set the path in code, or to close storage on shutdown, use `createQuoteModule` instead:
+`quotedb` reads its path from `QUOTE_DATABASE_PATH`. To set the path in code, use `createQuoteModule` instead:
 
 ```ts
 import { createQuoteModule } from '@pookiesoft/bongbot-quote';
 
 const quotes = await createQuoteModule({ databasePath: './data/quotes.db' });
 // use quotes.command in place of quotedb: same data, execute and executeReply
-
-process.on('SIGTERM', async () => {
-    await quotes.close();
-    process.exit(0);
-});
 ```
+
+Either way, the database closes by itself when the process receives `SIGINT` or `SIGTERM`. Opening it adds a handler for both signals. If your bot has a handler of its own, it still decides when to exit. If it has none, the process exits once the database is closed.
 
 Quotes are stored with `node:sqlite`, which is built into Node and Bun, so you do not need a native add-on.
 

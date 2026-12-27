@@ -27,17 +27,15 @@ vi.doMock('../src/commands/build_commands.js', () => ({
 }));
 
 const FAKE_QUOTE_COMMAND = { data: { name: 'quote' } };
-const mockQuoteModuleClose = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 const mockCreateQuoteModule = vi.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
     command: FAKE_QUOTE_COMMAND,
-    close: mockQuoteModuleClose,
 });
 vi.doMock('../src/quote_module.js', () => ({
     createQuoteModule: mockCreateQuoteModule,
 }));
 
-const mockProcessOnce = vi.spyOn(process, 'once');
-const mockProcessExit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as any);
+const countSignalHandlers = () => ['SIGINT', 'SIGTERM'].map((signal) => process.listenerCount(signal));
+const handlersBefore = countSignalHandlers();
 
 const createMessage = (overrides: Partial<any> = {}) => {
     const mentions = {
@@ -87,16 +85,8 @@ describe('standalone (quote bot entry point)', () => {
         expect(mockBasicStart).toHaveBeenCalledWith('PookieSoft', 'BongBot-Quote', mockCommandBuilderFn);
     });
 
-    it.each(['SIGINT', 'SIGTERM'])('closes quote storage and exits on %s', async (signal) => {
-        const call = mockProcessOnce.mock.calls.find((c) => c[0] === signal);
-        expect(call).toBeDefined();
-        mockQuoteModuleClose.mockClear();
-        mockProcessExit.mockClear();
-
-        await (call![1] as () => Promise<void>)();
-
-        expect(mockQuoteModuleClose).toHaveBeenCalledTimes(1);
-        expect(mockProcessExit).toHaveBeenCalledWith(0);
+    it('leaves the stop signals to bongbot-core', () => {
+        expect(countSignalHandlers()).toEqual(handlersBefore);
     });
 
     it('registers a messageCreate listener on the bot', () => {
