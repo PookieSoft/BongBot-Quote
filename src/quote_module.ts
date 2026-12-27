@@ -1,3 +1,4 @@
+import { onShutdown } from '@pookiesoft/bongbot-core';
 import { createQuoteCommand } from './commands/quotedb/master.js';
 import { openSqliteDatabase } from './providers/open_sqlite_database.js';
 import { SqliteQuoteProvider } from './providers/sqlite_quote_provider.js';
@@ -7,13 +8,14 @@ export const DEFAULT_DATABASE_PATH = './data/quotes.db';
 
 /**
  * Composition root: open storage, build the provider, service and command exactly once.
- * Used by the standalone bot and exported for composite bots, which own the returned lifecycle.
+ * Used by the standalone bot and exported for composite bots. Storage closes itself when the process is told to stop.
  */
 export async function createQuoteModule({
     databasePath = process.env.QUOTE_DATABASE_PATH ?? DEFAULT_DATABASE_PATH,
 }: QuoteModuleOptions = {}): Promise<QuoteModule> {
     const provider = new SqliteQuoteProvider(await openSqliteDatabase(databasePath));
     const service = new QuoteService(provider);
+    onShutdown('the quotes database', () => service.close());
     return {
         command: createQuoteCommand(service),
         service,
