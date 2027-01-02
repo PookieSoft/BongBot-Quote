@@ -101,7 +101,7 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
-    "@pookiesoft/bongbot-core": ["@pookiesoft/bongbot-core@2.0.2", "https://npm.pkg.github.com/download/@pookiesoft/bongbot-core/2.0.2/1d14cc8c2906a4e65204481d2ee2227ad49dc3fd", { "dependencies": { "ipaddr.js": "^2.5.0" }, "peerDependencies": { "discord.js": "^14.26.4" } }, "sha512-jFLxROhRbUOYAoXVrFrOjlsLR7TNeKuL151kNHhREwxDVRkWGiPXWK3xZQiQgfzrvPge5VQBJYIPSY4qChWxgg=="],
+    "@pookiesoft/bongbot-core": ["@pookiesoft/bongbot-core@2.0.3", "https://npm.pkg.github.com/download/@pookiesoft/bongbot-core/2.0.3/3b43b98ebb7b38f2fd41a100f7a308a1016cd665", { "dependencies": { "ipaddr.js": "^2.5.0" }, "peerDependencies": { "discord.js": "^14.26.4" } }, "sha512-RWwR4F167d1WeQtInzqM+4yL0pvFK9HBbAeu6ceyzb7tSILh+Q8l786KDgUPAOCvXzuqKWSt/Vd5+wMWVlvbnw=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 
